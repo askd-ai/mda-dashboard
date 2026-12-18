@@ -107,7 +107,7 @@
             <label class="block font-semibold text-indigo-900 mb-1">Xác nhận của Quản lý</label>
             <select id="mMgrStatus" class="w-full border border-indigo-300 rounded-lg px-2.5 py-2 font-semibold bg-white disabled:bg-slate-100 disabled:text-slate-500">
               <option value="Chờ duyệt">⏳ Chờ Quản lý duyệt</option>
-              <option value="👁️ Quản lý đã nhận thông tin">👁️ Quản lý đã nhận thông tin (Không cần duyệt)</option>
+              <option value="👁️ Đã nhận thông tin">👁️ Đã nhận thông tin</option>
               <option value="✅ Quản lý đã duyệt">✅ Quản lý đã duyệt phương án</option>
               <option value="⚖️ Quản lý đã chốt mâu thuẫn">⚖️ Quản lý đã xử lý & chốt mâu thuẫn AI ↔ QTK</option>
             </select>
@@ -172,7 +172,7 @@
             <label class="block font-semibold text-indigo-900 mb-1">Trạng thái duyệt</label>
             <select id="pStatus" class="w-full border border-indigo-300 rounded-lg px-2.5 py-2 font-semibold bg-white disabled:bg-slate-100 disabled:text-slate-500">
               <option value="⏳ Chờ Quản lý duyệt">⏳ Chờ Quản lý duyệt</option>
-              <option value="👁️ Quản lý đã nhận thông tin">👁️ Quản lý đã nhận thông tin</option>
+              <option value="👁️ Đã nhận thông tin">👁️ Đã nhận thông tin</option>
               <option value="✅ Đã duyệt triển khai">✅ Đã duyệt triển khai</option>
               <option value="🔄 Cần chỉnh sửa thêm">🔄 Cần chỉnh sửa thêm</option>
               <option value="❌ Từ chối / Chưa áp dụng">❌ Từ chối / Chưa áp dụng</option>
@@ -824,7 +824,7 @@
             <select id="qrAppStatus" class="w-full border border-indigo-300 rounded-lg px-2.5 py-2 bg-white font-semibold">
               <option value="Đã báo cáo">📝 Đã báo cáo (Không có đề xuất cần duyệt)</option>
               <option value="⏳ Chờ Quản lý duyệt">⏳ Chờ Quản lý duyệt</option>
-              <option value="👁️ Quản lý đã nhận thông tin">👁️ Quản lý đã nhận thông tin (Không cần duyệt)</option>
+              <option value="👁️ Đã nhận thông tin">👁️ Đã nhận thông tin</option>
               <option value="✅ Quản lý đã chốt/duyệt">✅ Quản lý đã chốt / duyệt triển khai</option>
               <option value="🔄 Cần chỉnh sửa">🔄 Yêu cầu bổ sung / chỉnh sửa</option>
             </select>
@@ -1140,7 +1140,7 @@
     function mgrBadge(st) {
       if (st && st.includes("chốt mâu thuẫn")) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold badge-purple">⚖️ Quản lý đã chốt mâu thuẫn</span>`;
       if (st && st.includes("đã duyệt")) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold badge-green">✅ Quản lý đã duyệt</span>`;
-      if (st && st.includes("đã nhận")) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold badge-blue">👁️ Quản lý đã nhận thông tin</span>`;
+      if (st && st.toLowerCase().includes("đã nhận")) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold badge-blue">👁️ Đã nhận thông tin</span>`;
       return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold badge-slate">⏳ Chờ Quản lý duyệt</span>`;
     }
 
@@ -1598,7 +1598,7 @@
       const cntPendingQtk = byAdmin.filter((u) => u.status === "Chưa nhận" && u.admin !== "CTV").length;
       const cntConflict = byAdmin.filter((u) => (u.status || "").includes("Có ý kiến khác AI") && !(u.manager_status || "").includes("chốt")).length;
       const cntNeedMgr = byAdmin.filter((u) => u.status !== "Chưa nhận" && u.manager_status === "Chờ duyệt").length;
-      const cntDone = byAdmin.filter((u) => u.status === "Đã hoàn thành" || (u.manager_status || "").includes("đã duyệt") || (u.manager_status || "").includes("chốt") || (u.manager_status || "").includes("đã nhận")).length;
+      const cntDone = byAdmin.filter((u) => u.status === "Đã hoàn thành" || (u.manager_status || "").includes("đã duyệt") || (u.manager_status || "").includes("chốt") || (u.manager_status || "").toLowerCase().includes("đã nhận")).length;
 
       document.getElementById("actionLogKpis").innerHTML =
         kpiCard("Tổng vấn đề & lịch sử", `${byAdmin.length} mục`, "Đồng bộ từ Health Check + 09_Action_Log", "border-t-blue-600") +
@@ -1612,7 +1612,7 @@
         if (fMode === "PENDING_QTK") return u.status === "Chưa nhận" && u.admin !== "CTV";
         if (fMode === "CONFLICT") return (u.status || "").includes("Có ý kiến khác AI");
         if (fMode === "NEED_MGR") return u.status !== "Chưa nhận" && u.manager_status === "Chờ duyệt";
-        if (fMode === "DONE") return u.status === "Đã hoàn thành" || (u.manager_status || "").includes("đã duyệt") || (u.manager_status || "").includes("chốt") || (u.manager_status || "").includes("đã nhận");
+        if (fMode === "DONE") return u.status === "Đã hoàn thành" || (u.manager_status || "").includes("đã duyệt") || (u.manager_status || "").includes("chốt") || (u.manager_status || "").toLowerCase().includes("đã nhận");
         return true;
       });
 
@@ -1832,7 +1832,7 @@
     function qtkReportBadge(st, needsApp) {
       const s = String(st || "");
       if (s.includes("đã chốt") || s.includes("Đã duyệt")) return `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold badge-green">✅ Quản lý đã chốt</span>`;
-      if (s.includes("đã nhận")) return `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold badge-blue">👁️ Quản lý đã nhận thông tin</span>`;
+      if (s.toLowerCase().includes("đã nhận")) return `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold badge-blue">👁️ Đã nhận thông tin</span>`;
       if (s.includes("chỉnh sửa")) return `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold badge-red">🔄 Cần chỉnh sửa</span>`;
       if (s.includes("Chờ") || needsApp) return `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold badge-amber">🔔 Chờ Quản lý duyệt</span>`;
       if (s.includes("Đã báo cáo")) return `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold badge-blue">📝 Đã báo cáo</span>`;
@@ -2551,7 +2551,7 @@
       const pendingApprovals = rows.filter((r) => {
         const rp = rptMap[`WEEK__${wk}__${r.code}`];
         const st = String((rp && rp.approval_status) || "");
-        return rp && (rp.needs_approval || st.includes("Chờ")) && !st.includes("đã chốt") && !st.includes("đã nhận");
+        return rp && (rp.needs_approval || st.includes("Chờ")) && !st.includes("đã chốt") && !st.toLowerCase().includes("đã nhận");
       }).length;
       document.getElementById("weeklyQtkProgressBar").innerHTML =
         `<span>📋 <b>Tiến độ Báo cáo QTK tuần ${esc(wk || "-")}${projF !== "ALL" ? ` (${esc(projF)})` : ""}:</b> ${progParts.join(" • ")} <span class="text-slate-500">(nhóm CTV không bắt buộc)</span></span>` +
@@ -3881,11 +3881,11 @@
 
         if (isQtk && mineAdmin(lg.admin, lg.acked_by) && hasMgrDecision) {
           const isConflict = mSt.includes("mâu thuẫn");
-          const isAckOnly = mSt.includes("đã nhận");
+          const isAckOnly = mSt.toLowerCase().includes("đã nhận");
           const fp = `AL_MGR|${lg.action_id}|${mSt}|${mNote}|${lg.manager_at || ""}`;
           items.push({
             id: fp,
-            category: isConflict ? "⚖️ Quản lý chốt mâu thuẫn" : (isAckOnly ? "👁️ Quản lý đã nhận thông tin" : "✅ Quản lý duyệt phản hồi"),
+            category: isConflict ? "⚖️ Quản lý chốt mâu thuẫn" : (isAckOnly ? "👁️ Đã nhận thông tin" : "✅ Quản lý duyệt phản hồi"),
             badgeCls: isConflict ? "badge-purple" : (isAckOnly ? "badge-blue" : "badge-green"),
             title: ch,
             statusText: mSt || "Quản lý đã phản hồi",
@@ -3929,11 +3929,11 @@
 
         if (isQtk && mineAdmin(rp.admin, "") && isMgrReviewed) {
           const needFix = st.includes("chỉnh sửa") || st.includes("Từ chối");
-          const isAckOnly = st.includes("đã nhận");
+          const isAckOnly = st.toLowerCase().includes("đã nhận");
           const fp = `QR_MGR|${rp.report_id}|${st}|${mNote}|${rp.approved_at || ""}`;
           items.push({
             id: fp,
-            category: isAckOnly ? "👁️ Quản lý đã nhận thông tin" : (isMonth ? "📆 Quản lý chốt Phương án Tháng" : "📋 Quản lý duyệt Báo cáo / Đề xuất"),
+            category: isAckOnly ? "👁️ Đã nhận thông tin" : (isMonth ? "📆 Quản lý chốt Phương án Tháng" : "📋 Quản lý duyệt Báo cáo / Đề xuất"),
             badgeCls: needFix ? "badge-amber" : (isAckOnly ? "badge-blue" : "badge-green"),
             title: `${rp.channel_name} • ${scopeLabel}`,
             statusText: st || "Quản lý đã phản hồi",
@@ -3945,7 +3945,7 @@
             targetType: "qtk_report",
             targetReport: rp,
           });
-        } else if (isMgr && (rp.needs_approval || st.includes("Chờ")) && !st.includes("đã chốt") && !st.includes("đã nhận")) {
+        } else if (isMgr && (rp.needs_approval || st.includes("Chờ")) && !st.includes("đã chốt") && !st.toLowerCase().includes("đã nhận")) {
           const fp = `QR_QTK|${rp.report_id}|${rp.submitted_info || ""}|${rp.proposal || ""}|${rp.section1 || ""}`;
           items.push({
             id: fp,
