@@ -3886,6 +3886,8 @@
             timeText: lg.manager_at || lg.date || "",
             sortTs: parseVNTimeRank(lg.manager_at || lg.date),
             targetTab: "actions",
+            targetType: "action",
+            targetLog: lg,
           });
         } else if (isMgr && qSt && qSt !== "Chưa nhận" && lg.admin !== "CTV" && (!mSt || mSt === "Chờ duyệt")) {
           const isConflict = qSt.includes("ý kiến khác");
@@ -3900,6 +3902,8 @@
             timeText: lg.acked_at || lg.date || "",
             sortTs: parseVNTimeRank(lg.acked_at || lg.date),
             targetTab: "actions",
+            targetType: "action",
+            targetLog: lg,
           });
         }
       });
@@ -3930,6 +3934,8 @@
             sortTs: parseVNTimeRank(rp.approved_at || rp.submitted_info),
             targetTab: isMonth ? "monthly" : "weekly",
             targetPeriod: rp.period_key,
+            targetType: "qtk_report",
+            targetReport: rp,
           });
         } else if (isMgr && (rp.needs_approval || st.includes("Chờ")) && !st.includes("đã chốt")) {
           const fp = `QR_QTK|${rp.report_id}|${rp.submitted_info || ""}|${rp.proposal || ""}|${rp.section1 || ""}`;
@@ -3944,6 +3950,8 @@
             sortTs: parseVNTimeRank(rp.submitted_info),
             targetTab: isMonth ? "monthly" : "weekly",
             targetPeriod: rp.period_key,
+            targetType: "qtk_report",
+            targetReport: rp,
           });
         }
       });
@@ -3966,6 +3974,8 @@
             timeText: p.manager_at || p.created_at || "",
             sortTs: parseVNTimeRank(p.manager_at || p.created_at),
             targetTab: "weekly",
+            targetType: "proposal",
+            targetProposal: p,
           });
         } else if (isMgr && st.includes("Chờ")) {
           const fp = `PR_QTK|${p.proposal_id}|${p.created_at || ""}`;
@@ -3979,6 +3989,8 @@
             timeText: p.created_at || "",
             sortTs: parseVNTimeRank(p.created_at),
             targetTab: "weekly",
+            targetType: "proposal",
+            targetProposal: p,
           });
         }
       });
@@ -4073,22 +4085,55 @@
         openCmtDrawer(n.targetCmtId || null);
         return;
       }
+
       const tabBtn = document.querySelector(`.tab-btn[data-tab="${n.targetTab}"]`);
       if (tabBtn) tabBtn.click();
+
       if (n.targetTab === "actions") {
         const af = document.getElementById("actionFilterMode");
         if (af) { af.value = "ALL"; renderActionLogTab(); }
-      } else if (n.targetTab === "weekly" && n.targetPeriod) {
-        const ws = document.getElementById("weekSelect");
-        if (ws && Array.from(ws.options).some((o) => o.value === n.targetPeriod)) {
-          ws.value = n.targetPeriod;
-          renderWeekly();
+        if (n.targetType === "action" && n.targetLog) {
+          const lg = n.targetLog;
+          const healthIt = ((STATE.health && STATE.health.action_items) || []).find((x) => x.action_id === lg.action_id);
+          const itemObj = healthIt || {
+            action_id: lg.action_id, date: lg.date, channel_name: lg.channel_name, platform: lg.platform,
+            admin: lg.admin, issue_type: lg.issue_type, situation: lg.summary, finding: lg.summary, root_cause: "", solution: lg.ai_solution
+          };
+          setTimeout(() => openActionModal(itemObj, lg, false, isManager()), 80);
         }
-      } else if (n.targetTab === "monthly" && n.targetPeriod) {
-        const ms = document.getElementById("mBizMonthSelect");
-        if (ms && Array.from(ms.options).some((o) => o.value === n.targetPeriod)) {
-          ms.value = n.targetPeriod;
-          renderMonthly();
+      } else if (n.targetTab === "weekly") {
+        if (n.targetPeriod) {
+          const ws = document.getElementById("weekSelect");
+          if (ws && Array.from(ws.options).some((o) => o.value === n.targetPeriod)) {
+            ws.value = n.targetPeriod;
+            renderWeekly();
+          }
+        }
+        if (n.targetType === "qtk_report" && n.targetReport) {
+          const rp = n.targetReport;
+          setTimeout(() => openQtkReportModal({
+            scope: rp.scope, period_key: rp.period_key, channel_code: rp.channel_code,
+            channel_name: rp.channel_name, full_name: rp.admin, platform: rp.platform, admin: rp.admin,
+            metrics_line: `Tuần ${rp.period_key} • ${rp.channel_name} (${rp.admin})`,
+          }, isManager()), 80);
+        } else if (n.targetType === "proposal" && n.targetProposal) {
+          setTimeout(() => openProposalModal(n.targetProposal, isManager()), 80);
+        }
+      } else if (n.targetTab === "monthly") {
+        if (n.targetPeriod) {
+          const ms = document.getElementById("mBizMonthSelect");
+          if (ms && Array.from(ms.options).some((o) => o.value === n.targetPeriod)) {
+            ms.value = n.targetPeriod;
+            renderMonthly();
+          }
+        }
+        if (n.targetType === "qtk_report" && n.targetReport) {
+          const rp = n.targetReport;
+          setTimeout(() => openQtkReportModal({
+            scope: rp.scope, period_key: rp.period_key, channel_code: rp.channel_code,
+            channel_name: rp.channel_name, full_name: rp.admin, platform: rp.platform, admin: rp.admin,
+            metrics_line: `Phương án Tháng ${rp.period_key} • ${rp.channel_name} (${rp.admin})`,
+          }, isManager()), 80);
         }
       }
       window.scrollTo({ top: 0, behavior: "smooth" });
