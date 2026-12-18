@@ -211,6 +211,11 @@
             <option value="HuyenVT">HuyenVT</option>
           </select>
           <button id="btnRefresh" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">↻ Làm mới</button>
+          <button id="btnOpenNotifDrawer" class="relative bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-600 flex items-center gap-1.5" title="Thông báo duyệt & phản hồi mới">
+            <span>🔔</span>
+            <span class="hidden md:inline">Thông báo</span>
+            <span id="notifUnreadBadge" class="hidden px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold leading-none">0</span>
+          </button>
           <a id="sheetLink" href="#" target="_blank" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Master Sheet ↗</a>
           <span id="userRoleBadge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-600 text-white"></span>
           <span id="userEmailBadge" class="text-[11px] text-blue-200 hidden sm:inline"></span>
@@ -231,6 +236,15 @@
     </header>
 
     <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
+
+      <!-- Thanh Thông báo nhanh khi có phản hồi / duyệt mới từ Quản lý hoặc QTK -->
+      <div id="notifBanner" class="hidden no-print rounded-xl border border-amber-300 bg-gradient-to-r from-amber-50 to-blue-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
+        <div id="notifBannerText" class="text-slate-800 font-medium flex items-center gap-2"></div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnNotifBannerView" class="bg-[#0F2544] hover:bg-blue-900 text-white text-[11px] font-bold px-3 py-1 rounded-lg">🔔 Xem chi tiết</button>
+          <button id="btnNotifBannerHide" class="text-slate-500 hover:text-slate-800 text-[11px] font-semibold px-2 py-1">Ẩn tạm</button>
+        </div>
+      </div>
 
       <!-- TAB 1: HEALTH CHECK & 4-PILLAR ANALYSIS -->
       <section id="tab-health" class="space-y-5">
@@ -910,6 +924,25 @@
     <div id="cmtDrawerList" class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs bg-slate-50/60"></div>
   </div>
 
+  <!-- Ngăn kéo Thông báo Duyệt & Phản hồi (Quản lý <-> QTK) -->
+  <div id="notifDrawer" class="hidden fixed inset-y-0 right-0 z-[62] w-full max-w-md bg-white shadow-2xl border-l border-slate-200 flex flex-col">
+    <div class="px-4 py-3.5 bg-[#0F2544] text-white flex items-center justify-between shrink-0">
+      <div>
+        <h3 class="font-bold text-sm flex items-center gap-1.5">🔔 Thông báo Duyệt & Phản hồi <span id="notifDrawerCount" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/15"></span></h3>
+        <p id="notifDrawerSub" class="text-[11px] text-blue-200 mt-0.5">Cập nhật kết quả duyệt đề xuất, chốt phản hồi & comment mới</p>
+      </div>
+      <button id="btnCloseNotifDrawer" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+    </div>
+    <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 text-xs shrink-0">
+      <div class="flex items-center gap-1.5">
+        <button id="btnNotifTabAll" class="px-2.5 py-1 rounded-lg font-semibold bg-[#0F2544] text-white text-[11px]">Tất cả</button>
+        <button id="btnNotifTabUnread" class="px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-300 text-slate-700 text-[11px]">Chưa đọc</button>
+      </div>
+      <button id="btnNotifMarkAllRead" class="text-[11px] font-semibold text-blue-700 hover:underline">✓ Đánh dấu tất cả đã đọc</button>
+    </div>
+    <div id="notifDrawerList" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-xs bg-slate-50/60"></div>
+  </div>
+
   <script>
     // Cầu nối API cho bản Web độc lập (GitHub Pages): gọi trực tiếp Apps Script ở chế độ tách cookie Google (credentials: 'omit') để 100% mở được trên Chrome @s-connect.net!
     (function initStandaloneApiBridge() {
@@ -1233,6 +1266,7 @@
       renderMonthly();
       renderCatalog();
       renderCommentsUI();
+      renderNotificationsUI();
     }
 
     function kpiCard(label, value, sub, accent="border-t-blue-600") {
@@ -1905,6 +1939,7 @@
           document.getElementById("qtkReportModal").classList.add("hidden");
           renderWeekly();
           renderMonthly();
+          renderNotificationsUI();
         })
         .withFailureHandler((e) => {
           btn.disabled = false;
@@ -3599,6 +3634,7 @@
           if (!res || !res.ok) { alert((res && res.error) || "Lỗi gửi trả lời."); return; }
           STATE.comments = res.comments || [];
           renderCommentsUI();
+          renderNotificationsUI();
         })
         .withFailureHandler((err) => { inp.disabled = false; alert("Lỗi kết nối: " + err.message); })
         .saveComment(ACTIVE_EMAIL, {
@@ -3618,6 +3654,7 @@
           if (!res || !res.ok) { alert((res && res.error) || "Không thể cập nhật trạng thái."); return; }
           STATE.comments = res.comments || [];
           renderCommentsUI();
+          renderNotificationsUI();
         })
         .withFailureHandler((err) => alert("Lỗi kết nối: " + err.message))
         .updateCommentStatus(ACTIVE_EMAIL, commentId, newStatus);
@@ -3772,8 +3809,377 @@
       if (e.key === "Escape") {
         closeThumbLightbox();
         closeCmtModal();
+        closeNotifDrawer();
       }
     });
+
+    /* ==================== HỆ THỐNG THÔNG BÁO DUYỆT & PHẢN HỒI (🔔) ==================== */
+    let NOTIF_FILTER = "ALL";
+    let NOTIF_BANNER_DISMISSED = false;
+    let CURRENT_NOTIFS = [];
+
+    function getNotifStorageKey() {
+      return "chrep_notif_read_v1_" + String(ACTIVE_EMAIL || "anon").toLowerCase();
+    }
+
+    function getReadNotifSet() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(getNotifStorageKey()) || "[]");
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch (_) {
+        return new Set();
+      }
+    }
+
+    function saveReadNotifSet(setObj) {
+      try {
+        const arr = Array.from(setObj).slice(-400);
+        localStorage.setItem(getNotifStorageKey(), JSON.stringify(arr));
+      } catch (_) {}
+    }
+
+    function parseVNTimeRank(s) {
+      const str = String(s || "");
+      const m1 = str.match(/(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/);
+      if (m1) return new Date(Number(m1[3]), Number(m1[2]) - 1, Number(m1[1]), Number(m1[4] || 0), Number(m1[5] || 0)).getTime();
+      const m2 = str.match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (m2) return new Date(Number(m2[1]), Number(m2[2]) - 1, Number(m2[3])).getTime();
+      return 0;
+    }
+
+    function buildNotificationsForCurrentUser() {
+      if (!STATE || !STATE.userPerm) return [];
+      const up = STATE.userPerm;
+      const isMgr = Boolean(up.isManager || up.role === "MANAGER");
+      const isQtk = up.role === "QTK";
+      const myEmailLow = String(ACTIVE_EMAIL || "").toLowerCase();
+      const allowed = up.allowedAdmins || [];
+      const mineAdmin = (adm, actorEmail) => {
+        const a = String(adm || "").trim();
+        if (allowed.includes("ALL") || allowed.includes(a)) return true;
+        if (actorEmail && String(actorEmail).toLowerCase() === myEmailLow) return true;
+        return false;
+      };
+
+      const items = [];
+
+      // 1. Phản hồi & Duyệt trên 09_Action_Log
+      (STATE.actionLogs || []).forEach((lg) => {
+        const ch = String(lg.channel_name || "").trim();
+        if (!ch) return;
+        const mSt = String(lg.manager_status || "").trim();
+        const mNote = String(lg.manager_note || "").trim();
+        const qSt = String(lg.status || "").trim();
+        const qNote = String(lg.qtk_note || "").trim();
+        const hasMgrDecision = Boolean((mSt && mSt !== "Chờ duyệt") || mNote);
+
+        if (isQtk && mineAdmin(lg.admin, lg.acked_by) && hasMgrDecision) {
+          const isConflict = mSt.includes("mâu thuẫn");
+          const fp = `AL_MGR|${lg.action_id}|${mSt}|${mNote}|${lg.manager_at || ""}`;
+          items.push({
+            id: fp,
+            category: isConflict ? "⚖️ Quản lý chốt mâu thuẫn" : "✅ Quản lý duyệt phản hồi",
+            badgeCls: isConflict ? "badge-purple" : "badge-green",
+            title: ch,
+            statusText: mSt || "Quản lý đã phản hồi",
+            body: mNote ? `Chỉ đạo Quản lý: ${mNote}` : (qNote ? `Nội dung đã duyệt: ${qNote}` : "Quản lý đã xác nhận phương án xử lý của bạn."),
+            timeText: lg.manager_at || lg.date || "",
+            sortTs: parseVNTimeRank(lg.manager_at || lg.date),
+            targetTab: "actions",
+          });
+        } else if (isMgr && qSt && qSt !== "Chưa nhận" && lg.admin !== "CTV" && (!mSt || mSt === "Chờ duyệt")) {
+          const isConflict = qSt.includes("ý kiến khác");
+          const fp = `AL_QTK|${lg.action_id}|${qSt}|${qNote}|${lg.acked_at || ""}`;
+          items.push({
+            id: fp,
+            category: isConflict ? "⚠️ Mâu thuẫn AI–QTK chờ chốt" : "⏳ QTK phản hồi chờ duyệt",
+            badgeCls: isConflict ? "badge-red" : "badge-amber",
+            title: `${ch} (${lg.admin})`,
+            statusText: qSt,
+            body: qNote || lg.summary || "QTK đã xác nhận tiếp nhận, chờ Quản lý duyệt.",
+            timeText: lg.acked_at || lg.date || "",
+            sortTs: parseVNTimeRank(lg.acked_at || lg.date),
+            targetTab: "actions",
+          });
+        }
+      });
+
+      // 2. Báo cáo Tuần, Tổng quan Tuần, Phương án Tháng & Đề xuất trên 15_QTK_Reports
+      (STATE.qtkReports || []).forEach((rp) => {
+        const st = String(rp.approval_status || "").trim();
+        const mNote = String(rp.manager_note || "").trim();
+        const isMonth = rp.scope === "MONTH";
+        const scopeLabel = isMonth
+          ? `Phương án Tháng ${rp.period_key}`
+          : (rp.scope === "WEEK_SUMMARY" ? `Tổng quan Tuần ${rp.period_key}` : `Báo cáo & Đề xuất Tuần ${rp.period_key}`);
+        const isMgrReviewed = Boolean(
+          (st && !st.includes("Chờ") && st !== "Đã báo cáo") || mNote
+        );
+
+        if (isQtk && mineAdmin(rp.admin, "") && isMgrReviewed) {
+          const needFix = st.includes("chỉnh sửa") || st.includes("Từ chối");
+          const fp = `QR_MGR|${rp.report_id}|${st}|${mNote}|${rp.approved_at || ""}`;
+          items.push({
+            id: fp,
+            category: isMonth ? "📆 Quản lý chốt Phương án Tháng" : "📋 Quản lý duyệt Báo cáo / Đề xuất",
+            badgeCls: needFix ? "badge-amber" : "badge-green",
+            title: `${rp.channel_name} • ${scopeLabel}`,
+            statusText: st || "Quản lý đã phản hồi",
+            body: mNote ? `Chỉ đạo Quản lý: ${mNote}` : (rp.proposal ? `Đề xuất: ${rp.proposal}` : "Quản lý đã xem và chốt báo cáo của bạn."),
+            timeText: rp.approved_at || rp.submitted_info || "",
+            sortTs: parseVNTimeRank(rp.approved_at || rp.submitted_info),
+            targetTab: isMonth ? "monthly" : "weekly",
+            targetPeriod: rp.period_key,
+          });
+        } else if (isMgr && (rp.needs_approval || st.includes("Chờ")) && !st.includes("đã chốt")) {
+          const fp = `QR_QTK|${rp.report_id}|${rp.submitted_info || ""}|${rp.proposal || ""}|${rp.section1 || ""}`;
+          items.push({
+            id: fp,
+            category: isMonth ? "📆 Phương án Tháng chờ chốt" : "🔔 Đề xuất / Báo cáo QTK chờ duyệt",
+            badgeCls: "badge-amber",
+            title: `${rp.channel_name} (${rp.admin}) • ${scopeLabel}`,
+            statusText: st || "Chờ Quản lý duyệt",
+            body: rp.proposal ? `Đề xuất: ${rp.proposal}` : (rp.section1 || "QTK vừa nộp báo cáo/phương án mới."),
+            timeText: rp.submitted_info || "",
+            sortTs: parseVNTimeRank(rp.submitted_info),
+            targetTab: isMonth ? "monthly" : "weekly",
+            targetPeriod: rp.period_key,
+          });
+        }
+      });
+
+      // 3. Đề xuất kênh trên 11_Proposals (lịch sử đề xuất cũ nếu có)
+      (STATE.proposals || []).forEach((p) => {
+        const st = String(p.status || "").trim();
+        const mNote = String(p.manager_note || "").trim();
+        const isReviewed = Boolean((st && !st.includes("Chờ")) || mNote);
+        if (isQtk && mineAdmin(p.admin, p.author_email) && isReviewed) {
+          const isRej = st.includes("Từ chối") || st.includes("chỉnh sửa");
+          const fp = `PR_MGR|${p.proposal_id}|${st}|${mNote}|${p.manager_at || ""}`;
+          items.push({
+            id: fp,
+            category: "💡 Quản lý phản hồi Đề xuất",
+            badgeCls: isRej ? "badge-amber" : "badge-green",
+            title: p.channel_name || "Đề xuất kênh",
+            statusText: st || "Đã phản hồi",
+            body: mNote ? `Chỉ đạo Quản lý: ${mNote}` : (p.content || ""),
+            timeText: p.manager_at || p.created_at || "",
+            sortTs: parseVNTimeRank(p.manager_at || p.created_at),
+            targetTab: "weekly",
+          });
+        } else if (isMgr && st.includes("Chờ")) {
+          const fp = `PR_QTK|${p.proposal_id}|${p.created_at || ""}`;
+          items.push({
+            id: fp,
+            category: "💡 Đề xuất kênh chờ duyệt",
+            badgeCls: "badge-amber",
+            title: `${p.channel_name} (${p.admin})`,
+            statusText: st,
+            body: p.content || "",
+            timeText: p.created_at || "",
+            sortTs: parseVNTimeRank(p.created_at),
+            targetTab: "weekly",
+          });
+        }
+      });
+
+      // 4. Comments nhắc tên hoặc có trả lời mới trên 12_Comments
+      const allCmts = STATE.comments || [];
+      const rootById = {};
+      allCmts.forEach((c) => { if (!c.parent_id) rootById[c.comment_id] = c; });
+
+      allCmts.forEach((c) => {
+        const authorLow = String(c.author_email || "").toLowerCase();
+        if (authorLow === myEmailLow) return; // không tự báo comment của chính mình
+        if (!c.parent_id) {
+          if (String(c.status || "").includes("Đã xử lý")) return;
+          const tag = String(c.target_tag || "").trim();
+          const hitsMe =
+            tag === "Cả team" ||
+            (isMgr && tag === "HuyenVT") ||
+            (isQtk && allowed.includes(tag));
+          if (!hitsMe) return;
+          items.push({
+            id: `CMT_ROOT|${c.comment_id}|${c.created_at || ""}`,
+            category: `💬 ${c.author_name} nhắc trong Comment`,
+            badgeCls: "badge-blue",
+            title: `${c.tab_name || "Báo cáo"}${c.context_label ? " • " + c.context_label : ""}`,
+            statusText: tag === "Gợi ý / Bổ sung" ? "Gợi ý" : `Tag: ${tag}`,
+            body: c.body || "",
+            timeText: c.created_at || "",
+            sortTs: parseVNTimeRank(c.created_at),
+            targetTab: "comments",
+            targetCmtId: c.comment_id,
+          });
+        } else {
+          const root = rootById[c.parent_id];
+          if (!root) return;
+          const rootMine = String(root.author_email || "").toLowerCase() === myEmailLow;
+          const rootTaggedMe =
+            root.target_tag === "Cả team" ||
+            (isMgr && root.target_tag === "HuyenVT") ||
+            (isQtk && allowed.includes(root.target_tag));
+          if (!rootMine && !rootTaggedMe) return;
+          items.push({
+            id: `CMT_REP|${c.comment_id}|${c.created_at || ""}`,
+            category: `💬 ${c.author_name} trả lời Comment`,
+            badgeCls: "badge-blue",
+            title: `${root.tab_name || "Báo cáo"}${root.context_label ? " • " + root.context_label : ""}`,
+            statusText: "Phản hồi mới",
+            body: c.body || "",
+            timeText: c.created_at || "",
+            sortTs: parseVNTimeRank(c.created_at),
+            targetTab: "comments",
+            targetCmtId: root.comment_id,
+          });
+        }
+      });
+
+      items.sort((a, b) => (b.sortTs || 0) - (a.sortTs || 0));
+      return items;
+    }
+
+    function openNotifDrawer() {
+      const dr = document.getElementById("notifDrawer");
+      if (!dr) return;
+      document.getElementById("cmtDrawer").classList.add("hidden");
+      dr.classList.remove("hidden");
+      renderNotificationsUI();
+    }
+
+    function closeNotifDrawer() {
+      const dr = document.getElementById("notifDrawer");
+      if (dr) dr.classList.add("hidden");
+    }
+
+    function markAllNotifsRead() {
+      const readSet = getReadNotifSet();
+      CURRENT_NOTIFS.forEach((n) => readSet.add(n.id));
+      saveReadNotifSet(readSet);
+      NOTIF_BANNER_DISMISSED = true;
+      renderNotificationsUI();
+    }
+
+    window.openNotificationTarget = function(idx) {
+      const n = CURRENT_NOTIFS[idx];
+      if (!n) return;
+      const readSet = getReadNotifSet();
+      readSet.add(n.id);
+      saveReadNotifSet(readSet);
+      closeNotifDrawer();
+      renderNotificationsUI();
+
+      if (n.targetTab === "comments") {
+        openCmtDrawer(n.targetCmtId || null);
+        return;
+      }
+      const tabBtn = document.querySelector(`.tab-btn[data-tab="${n.targetTab}"]`);
+      if (tabBtn) tabBtn.click();
+      if (n.targetTab === "actions") {
+        const af = document.getElementById("actionFilterMode");
+        if (af) { af.value = "ALL"; renderActionLogTab(); }
+      } else if (n.targetTab === "weekly" && n.targetPeriod) {
+        const ws = document.getElementById("weekSelect");
+        if (ws && Array.from(ws.options).some((o) => o.value === n.targetPeriod)) {
+          ws.value = n.targetPeriod;
+          renderWeekly();
+        }
+      } else if (n.targetTab === "monthly" && n.targetPeriod) {
+        const ms = document.getElementById("mBizMonthSelect");
+        if (ms && Array.from(ms.options).some((o) => o.value === n.targetPeriod)) {
+          ms.value = n.targetPeriod;
+          renderMonthly();
+        }
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    function renderNotificationsUI() {
+      const badge = document.getElementById("notifUnreadBadge");
+      const banner = document.getElementById("notifBanner");
+      const bannerTxt = document.getElementById("notifBannerText");
+      const listEl = document.getElementById("notifDrawerList");
+      const cntEl = document.getElementById("notifDrawerCount");
+      const subEl = document.getElementById("notifDrawerSub");
+      if (!badge || !listEl) return;
+
+      CURRENT_NOTIFS = buildNotificationsForCurrentUser();
+      const readSet = getReadNotifSet();
+      const unread = CURRENT_NOTIFS.filter((n) => !readSet.has(n.id));
+
+      if (unread.length > 0) {
+        badge.textContent = unread.length > 99 ? "99+" : String(unread.length);
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      if (cntEl) cntEl.textContent = `${unread.length} chưa đọc / ${CURRENT_NOTIFS.length}`;
+      if (subEl) {
+        subEl.textContent = isManager()
+          ? "Phản hồi, báo cáo & đề xuất mới từ QTK đang chờ Quản lý duyệt"
+          : "Kết quả duyệt đề xuất, chốt phản hồi & chỉ đạo mới từ Quản lý cho kênh của bạn";
+      }
+
+      // Thanh thông báo nhanh đầu trang khi có thông báo chưa đọc
+      if (banner && bannerTxt) {
+        if (unread.length > 0 && !NOTIF_BANNER_DISMISSED) {
+          const latest = unread[0];
+          const who = isManager() ? "phản hồi / đề xuất mới từ QTK cần xử lý" : "phản hồi / kết quả duyệt mới từ Quản lý";
+          bannerTxt.innerHTML = `<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold">${unread.length} MỚI</span> <span>Bạn có <b>${unread.length} ${who}</b> — gần nhất: <b>${esc(latest.title)}</b> (${esc(latest.statusText)})</span>`;
+          banner.classList.remove("hidden");
+        } else {
+          banner.classList.add("hidden");
+        }
+      }
+
+      // Cập nhật kiểu nút tab lọc trong drawer
+      const bAll = document.getElementById("btnNotifTabAll");
+      const bUnr = document.getElementById("btnNotifTabUnread");
+      if (bAll && bUnr) {
+        bAll.className = NOTIF_FILTER === "ALL" ? "px-2.5 py-1 rounded-lg font-semibold bg-[#0F2544] text-white text-[11px]" : "px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-300 text-slate-700 text-[11px]";
+        bUnr.className = NOTIF_FILTER === "UNREAD" ? "px-2.5 py-1 rounded-lg font-semibold bg-[#0F2544] text-white text-[11px]" : "px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-300 text-slate-700 text-[11px]";
+      }
+
+      const shown = NOTIF_FILTER === "UNREAD" ? unread : CURRENT_NOTIFS;
+      if (!shown.length) {
+        listEl.innerHTML = `<div class="text-center text-slate-400 py-10">
+          <div class="text-2xl mb-1.5">🔔</div>
+          <div class="font-semibold text-slate-600">${NOTIF_FILTER === "UNREAD" ? "Bạn đã xem hết toàn bộ thông báo mới!" : "Chưa có thông báo duyệt hay phản hồi nào."}</div>
+          <div class="text-[11px] mt-1">Khi Quản lý duyệt/phản hồi đề xuất hoặc có comment nhắc tên, thông báo sẽ hiện ngay tại đây.</div>
+        </div>`;
+        return;
+      }
+
+      listEl.innerHTML = shown.map((n) => {
+        const idx = CURRENT_NOTIFS.indexOf(n);
+        const isUnr = !readSet.has(n.id);
+        return `<div onclick="openNotificationTarget(${idx})" class="cursor-pointer rounded-xl border p-3 space-y-1.5 transition hover:shadow-md ${isUnr ? "bg-blue-50/70 border-blue-300 shadow-sm" : "bg-white border-slate-200 opacity-80"}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${isUnr ? `<span class="w-2 h-2 rounded-full bg-blue-600 shrink-0" title="Chưa đọc"></span>` : ""}
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${n.badgeCls}">${esc(n.category)}</span>
+            </div>
+            <span class="text-[10px] text-slate-400 shrink-0">${esc(n.timeText || "")}</span>
+          </div>
+          <div class="font-bold text-[#0F2544] leading-snug">${esc(n.title)}</div>
+          <div class="text-[11px] font-semibold text-slate-600">Trạng thái: <span class="text-slate-900">${esc(n.statusText)}</span></div>
+          ${n.body ? `<div class="text-[11px] text-slate-700 bg-white/80 rounded-lg px-2.5 py-1.5 border border-slate-200/80 leading-relaxed">${esc(n.body.length > 180 ? n.body.slice(0, 180) + "…" : n.body)}</div>` : ""}
+          <div class="text-[10px] font-semibold text-blue-700 pt-0.5">Bấm để mở đúng mục này ↗</div>
+        </div>`;
+      }).join("");
+    }
+
+    document.getElementById("btnOpenNotifDrawer").addEventListener("click", openNotifDrawer);
+    document.getElementById("btnCloseNotifDrawer").addEventListener("click", closeNotifDrawer);
+    document.getElementById("btnNotifBannerView").addEventListener("click", openNotifDrawer);
+    document.getElementById("btnNotifBannerHide").addEventListener("click", () => {
+      NOTIF_BANNER_DISMISSED = true;
+      document.getElementById("notifBanner").classList.add("hidden");
+    });
+    document.getElementById("btnNotifTabAll").addEventListener("click", () => { NOTIF_FILTER = "ALL"; renderNotificationsUI(); });
+    document.getElementById("btnNotifTabUnread").addEventListener("click", () => { NOTIF_FILTER = "UNREAD"; renderNotificationsUI(); });
+    document.getElementById("btnNotifMarkAllRead").addEventListener("click", markAllNotifsRead);
 
     function triggerSlides(kind) {
       if (!confirm(`Tạo bản nháp Google Slides (${kind === "monthly" ? "Tháng" : "Tuần"}) mới vào Google Drive?`)) return;
