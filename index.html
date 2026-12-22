@@ -228,7 +228,7 @@
       <div class="bg-slate-900/60 border-t border-slate-700/60">
         <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap gap-2">
           <button data-tab="health" class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-600 text-slate-200 transition">🩺 Health Check & Phân tích</button>
-          <button data-tab="competitors" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-600 text-slate-200 transition">🕵️ Thị trường Đối thủ (4 kênh)</button>
+          <button data-tab="competitors" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-600 text-slate-200 transition">🕵️ Thị trường Đối thủ (10 kênh)</button>
           <button data-tab="actions" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-600 text-slate-200 transition">📋 Phản hồi QTK & Lịch sử AI</button>
           <button data-tab="weekly" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-600 text-slate-200 transition">📅 Báo cáo Tuần & QTK</button>
           <button data-tab="monthly" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-600 text-slate-200 transition">📆 Báo cáo Tháng & Kế hoạch</button>
@@ -330,17 +330,35 @@
         </div>
       </section>
 
-      <!-- TAB 2: COMPETITOR MARKET RADAR (4 CHANNELS) -->
+      <!-- TAB 2: COMPETITOR MARKET RADAR (10 CHANNELS: 4 EN + 6 LANGUAGES) -->
       <section id="tab-competitors" class="hidden space-y-5">
         <div class="card p-4 border-t-4 border-t-purple-600">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h2 class="font-bold text-sm text-[#0F2544]">🕵️ Phân tích Thị trường 4 Kênh Đối thủ Trong Tuần (Tài liệu tham khảo cho QTK)</h2>
-              <p class="text-[11px] text-slate-500 mt-0.5">Theo dõi tự động: <b>@MSA.official</b> • <b>@privatediary_official</b> • <b>@StoryBoxAnimated</b> • <b>@BetweenLockers</b></p>
+              <h2 class="font-bold text-sm text-[#0F2544]">🕵️ Phân tích Thị trường 10 Kênh Đối thủ (4 Kênh Gốc EN + 6 Kênh Ngôn ngữ ES·FR·PT·DE·IT·RU)</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">Đối thủ gốc EN: <b>@MSA.official</b> • <b>@privatediary_official</b> • <b>@StoryBoxAnimated</b> • <b>@BetweenLockers</b> | Nhóm Ngôn ngữ: <b>@diario.personal</b> (ES) • <b>@journal.intime_officielle</b> (FR) • <b>@diario.privado</b> (PT) • <b>@personliches.tagebuch</b> (DE) • <b>@diario.segreto</b> (IT) • <b>@lichnyj.dnevnik</b> (RU)</p>
             </div>
-            <span id="compScanBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full badge-purple"></span>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="compGroupFilter" onchange="renderCompetitors()" class="border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-semibold bg-white">
+                <option value="ALL">Tất cả 10 đối thủ (EN + Ngôn ngữ)</option>
+                <option value="LANG_COMP">🌍 Chỉ 6 kênh Ngôn ngữ (ES·FR·PT·DE·IT·RU)</option>
+                <option value="EN_CORE">🇬🇧 Chỉ 4 kênh gốc EN</option>
+              </select>
+              <span id="compScanBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full badge-purple"></span>
+            </div>
           </div>
           <div id="compTakeaways" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- Language-by-Language Market Benchmark & QTK Report Verification -->
+        <div id="compLangBenchCard" class="card p-4 border-t-4 border-t-indigo-600 overflow-x-auto">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-bold text-sm text-[#0F2544]">🌍 Đối chiếu Thị trường theo Ngôn ngữ: Đối thủ vs Hệ thống MDA (Xác thực Báo cáo QTK & Gợi ý Tăng trưởng)</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">So sánh trực diện hiệu suất, độ dài video và tốc độ đề xuất từng thị trường ngôn ngữ để kiểm chứng báo cáo QTK và tối ưu tăng trưởng hệ thống.</p>
+            </div>
+          </div>
+          <div id="compLangBenchWrap"></div>
         </div>
 
         <!-- Standout Competitor Videos -->
@@ -1482,30 +1500,90 @@
         return;
       }
       document.getElementById("compScanBadge").textContent = "Quét lúc: " + (comp.scanned_at || "");
+      const grpFilter = (document.getElementById("compGroupFilter") || {}).value || "ALL";
 
       const takes = comp.market_takeaways || [];
       document.getElementById("compTakeaways").innerHTML = takes.length
         ? `<ul class="list-disc pl-5 space-y-1.5 text-slate-800 leading-relaxed">${takes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
-        : `<p class="text-slate-500">Đã cập nhật danh sách video tuần qua của 4 kênh đối thủ bên dưới.</p>`;
+        : `<p class="text-slate-500">Đã cập nhật danh sách video tuần qua của 10 kênh đối thủ bên dưới.</p>`;
 
-      const stands = comp.top_standouts || [];
-      document.getElementById("compStandoutGrid").innerHTML = stands.map((v) => `<div class="p-3 rounded-lg bg-red-50/50 border border-red-200 flex flex-col gap-2">
-        <div class="flex gap-2.5">
-          <img src="${esc(v.thumb_url)}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title)}" data-thumb-sub="${esc(v.competitor_name + ' (' + v.competitor_handle + ') • ' + fmtInt(v.views) + ' views (' + v.ratio_vs_median + '× TB)')}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-28 h-16 object-cover rounded border border-slate-300 shrink-0" />
-          <div class="min-w-0">
-            <a href="${esc(v.url)}" target="_blank" class="font-bold text-[#0F2544] hover:underline line-clamp-2">${esc(v.title)} ↗</a>
-            <div class="text-[11px] text-purple-800 font-semibold mt-0.5">${esc(v.competitor_name)} (${esc(v.competitor_handle)})</div>
-            <div class="text-[11px] text-slate-600">${esc(v.pub_date)} • ${v.duration_min}p • <b class="text-red-700">${fmtInt(v.views)} views</b> (${fmtInt(v.views_per_day)}/N • ${v.ratio_vs_median}× TB)</div>
+      // Bảng Đối chiếu Ngôn ngữ: Đối thủ vs Hệ thống MDA (Xác thực báo cáo QTK)
+      const lb = comp.lang_benchmarks || [];
+      const lbCard = document.getElementById("compLangBenchCard");
+      const lbWrap = document.getElementById("compLangBenchWrap");
+      if (lbCard && lbWrap) {
+        if (!lb.length) {
+          lbCard.classList.add("hidden");
+        } else {
+          lbCard.classList.remove("hidden");
+          lbWrap.innerHTML = `<table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-[#0F2544] text-white">
+                <th class="p-2.5 whitespace-nowrap rounded-tl-lg">Ngôn ngữ</th>
+                <th class="p-2.5">Đối thủ tham chiếu (7N)</th>
+                <th class="p-2.5">Kênh MDA cùng ngôn ngữ (3N)</th>
+                <th class="p-2.5">Xác thực Báo cáo QTK & Thực tế Thị trường</th>
+                <th class="p-2.5 rounded-tr-lg">Gợi ý Tối ưu Tăng trưởng</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 align-top">
+              ${lb.map((row) => {
+                const badgeCls = row.verdict_level === "warn" ? "bg-amber-50/70 border-l-4 border-l-amber-500" : "bg-white hover:bg-slate-50";
+                const mdaHtml = (row.mda_channels || []).map((m) => `<div class="mb-1.5 last:mb-0">
+                  <div class="font-bold text-[#0F2544]">${esc(m.name)} <span class="font-normal text-slate-500">(${esc(m.admin)})</span></div>
+                  <div class="text-[11px] text-slate-600">${fmtInt(m.daily_views)}/N (<span class="${m.chg_pct >= 0 ? "text-emerald-700 font-semibold" : "text-red-600 font-semibold"}">${m.chg_pct >= 0 ? "+" : ""}${Number(m.chg_pct || 0).toFixed(1)}%</span>) • RPM <b>$${Number(m.rpm || 0).toFixed(1)}</b> • AVD ${Number(m.avd_min || 0).toFixed(1)}p</div>
+                </div>`).join("");
+                return `<tr class="${badgeCls}">
+                  <td class="p-2.5 whitespace-nowrap">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold badge-blue">${esc(row.lang)}</span>
+                    <div class="text-[10px] text-slate-500 mt-1">${esc(row.lang_label)}</div>
+                  </td>
+                  <td class="p-2.5 min-w-[210px]">
+                    <a href="${esc(row.comp_url)}" target="_blank" class="font-bold text-purple-900 hover:underline">${esc(row.comp_handle)} ↗</a>
+                    <div class="text-[11px] text-slate-600 mt-0.5">${fmtInt(row.comp_subs)} sub • <b>${row.comp_uploads_7d} bài/tuần</b> (~${Number(row.comp_avg_dur_min || 0).toFixed(1)}p)</div>
+                    <div class="text-[11px] text-slate-800 mt-0.5">TB bài mới: <b class="text-purple-800">${fmtInt(row.comp_avg_views_7d)} views</b> (${fmtInt(row.comp_avg_vpd_7d)}/N)</div>
+                    ${row.comp_top_title ? `<div class="text-[10px] text-slate-500 mt-1 line-clamp-2">🔥 Top: <a href="${esc(row.comp_top_url)}" target="_blank" class="text-blue-700 hover:underline">${esc(row.comp_top_title)}</a> (${fmtInt(row.comp_top_views)}v)</div>` : ""}
+                  </td>
+                  <td class="p-2.5 min-w-[200px]">${mdaHtml || `<span class="text-slate-400">-</span>`}</td>
+                  <td class="p-2.5 min-w-[240px] text-[11px] text-slate-800 leading-relaxed">${esc(row.verdict)}</td>
+                  <td class="p-2.5 min-w-[240px] text-[11px] text-emerald-950 bg-emerald-50/40 leading-relaxed">${esc(row.growth_tip)}</td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>`;
+        }
+      }
+
+      const allChannels = comp.channels || [];
+      const filteredChannels = grpFilter === "ALL" ? allChannels : allChannels.filter((c) => (c.group || "EN_CORE") === grpFilter);
+      const allowedHandles = new Set(filteredChannels.map((c) => c.handle));
+
+      const stands = (comp.top_standouts || []).filter((v) => allowedHandles.has(v.competitor_handle));
+      document.getElementById("compStandoutGrid").innerHTML = stands.map((v) => {
+        const ratioTxt = Number(v.ratio_vs_median || 0).toFixed(1);
+        return `<div class="p-3 rounded-lg bg-red-50/50 border border-red-200 flex flex-col gap-2">
+          <div class="flex gap-2.5">
+            <img src="${esc(v.thumb_url)}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title)}" data-thumb-sub="${esc(v.competitor_name + ' (' + v.competitor_handle + ') • ' + fmtInt(v.views) + ' views (' + ratioTxt + '× TB)')}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-28 h-16 object-cover rounded border border-slate-300 shrink-0" />
+            <div class="min-w-0">
+              <a href="${esc(v.url)}" target="_blank" class="font-bold text-[#0F2544] hover:underline line-clamp-2">${esc(v.title)} ↗</a>
+              <div class="text-[11px] text-purple-800 font-semibold mt-0.5 flex flex-wrap items-center gap-1">
+                <span>${esc(v.competitor_name)} (${esc(v.competitor_handle)})</span>
+                ${v.lang ? `<span class="px-1.5 py-0 rounded text-[9px] font-bold badge-blue">${esc(v.lang)}</span>` : ""}
+              </div>
+              <div class="text-[11px] text-slate-600">${esc(v.pub_date)} • ${Number(v.duration_min || 0).toFixed(1)}p • <b class="text-red-700">${fmtInt(v.views)} views</b> (${fmtInt(v.views_per_day)}/N • ${ratioTxt}× TB)</div>
+            </div>
           </div>
-        </div>
-        ${v.ai_note ? `<div class="text-[11px] text-slate-700 bg-white p-2 rounded border border-red-100">${esc(v.ai_note)}</div>` : ""}
-      </div>`).join("");
+          ${v.change_note ? `<div class="text-[10px] font-semibold text-amber-900 bg-amber-100/80 px-2 py-1 rounded border border-amber-300">${esc(v.change_note)}</div>` : ""}
+          ${v.ai_note ? `<div class="text-[11px] text-slate-700 bg-white p-2 rounded border border-red-100">${esc(v.ai_note)}</div>` : ""}
+        </div>`;
+      }).join("");
 
-      document.getElementById("compChannelsWrap").innerHTML = (comp.channels || []).map((c) => `<div class="card p-4 overflow-x-auto">
+      document.getElementById("compChannelsWrap").innerHTML = filteredChannels.map((c) => `<div class="card p-4 overflow-x-auto">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${(c.group || "EN_CORE") === "LANG_COMP" ? "badge-blue" : "badge-purple"}">${esc(c.lang || "EN")} • ${(c.group || "EN_CORE") === "LANG_COMP" ? "Ngôn ngữ" : "Gốc EN"}</span>
             <a href="${esc(c.channel_url)}" target="_blank" class="font-bold text-sm text-[#0F2544] hover:underline">${esc(c.channel_name)} (${esc(c.handle)}) ↗</a>
-            <span class="ml-2 text-xs text-slate-500">${fmtInt(c.subscribers)} sub • ${c.weekly_count} bài (${esc(c.window_note || "7 ngày")}) • TB ${fmtInt(c.median_views_per_day)} views/N</span>
+            <span class="text-xs text-slate-500">${fmtInt(c.subscribers)} sub • ${c.weekly_count} bài (${esc(c.window_note || "7 ngày")}) • TB ${Number(c.avg_dur_min || 0).toFixed(1)}p • Median ${fmtInt(c.median_views_per_day)} views/N</span>
           </div>
           <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full badge-slate">${esc(c.format_mix || "")}</span>
         </div>
@@ -1522,18 +1600,22 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-200">
-            ${(c.videos_7d || []).map((v) => `<tr class="${v.is_standout ? "bg-amber-50/50" : "hover:bg-slate-50"}">
-              <td class="p-2"><img src="${esc(v.thumb_url)}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title)}" data-thumb-sub="${esc(c.channel_name + ' (' + c.handle + ') • ' + fmtInt(v.views) + ' views • ' + v.duration_min + 'p')}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-24 h-14 object-cover rounded border border-slate-300" /></td>
-              <td class="p-2">
-                <a href="${esc(v.url)}" target="_blank" class="font-bold text-[#0F2544] hover:underline">${esc(v.title)} ↗</a>
-                ${v.is_standout ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold badge-red">🔥 Nổi bật (${v.ratio_vs_median}×)</span>` : ""}
-                ${v.ai_note ? `<div class="text-[11px] text-slate-600 mt-1">${esc(v.ai_note)}</div>` : ""}
-              </td>
-              <td class="p-2 font-mono whitespace-nowrap">${esc(v.pub_date)}</td>
-              <td class="p-2 whitespace-nowrap">${v.duration_min}p<div class="text-[10px] text-slate-400">${esc(v.format)}</div></td>
-              <td class="p-2 text-right font-mono font-bold">${fmtInt(v.views)}</td>
-              <td class="p-2 text-right font-mono">${fmtInt(v.views_per_day)}/N</td>
-            </tr>`).join("")}
+            ${(c.videos_7d || []).map((v) => {
+              const rTxt = Number(v.ratio_vs_median || 0).toFixed(1);
+              return `<tr class="${v.is_standout ? "bg-amber-50/50" : "hover:bg-slate-50"}">
+                <td class="p-2"><img src="${esc(v.thumb_url)}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title)}" data-thumb-sub="${esc(c.channel_name + ' (' + c.handle + ') • ' + fmtInt(v.views) + ' views • ' + Number(v.duration_min || 0).toFixed(1) + 'p')}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-24 h-14 object-cover rounded border border-slate-300" /></td>
+                <td class="p-2">
+                  <a href="${esc(v.url)}" target="_blank" class="font-bold text-[#0F2544] hover:underline">${esc(v.title)} ↗</a>
+                  ${v.is_standout ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold badge-red">🔥 Nổi bật (${rTxt}×)</span>` : ""}
+                  ${v.change_note ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold badge-amber">${esc(v.change_note)}</span>` : ""}
+                  ${v.ai_note ? `<div class="text-[11px] text-slate-600 mt-1">${esc(v.ai_note)}</div>` : ""}
+                </td>
+                <td class="p-2 font-mono whitespace-nowrap">${esc(v.pub_date)}</td>
+                <td class="p-2 whitespace-nowrap">${Number(v.duration_min || 0).toFixed(1)}p<div class="text-[10px] text-slate-400">${esc(v.format)}</div></td>
+                <td class="p-2 text-right font-mono font-bold">${fmtInt(v.views)}</td>
+                <td class="p-2 text-right font-mono">${fmtInt(v.views_per_day)}/N</td>
+              </tr>`;
+            }).join("")}
           </tbody>
         </table>
       </div>`).join("");
