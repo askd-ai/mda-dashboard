@@ -1093,7 +1093,7 @@
       if (m) {
         const vm = m[2].match(/youtu\.be\/([A-Za-z0-9_-]{11})|[?&]v=([A-Za-z0-9_-]{11})/);
         const vid = vm ? (vm[1] || vm[2]) : "";
-        const isRankAlert = /^⚡|^📉/.test(String(m[1] || "").trim());
+        const isRankAlert = /^⚡/.test(String(m[1] || "").trim());
         const jumpBtn = (vid && isRankAlert)
           ? ` <button type="button" onclick="jumpToVideoCard('${esc(vid)}')" class="ml-1 px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-semibold">↓ Gợi ý cứu CTR</button>`
           : "";
@@ -1575,8 +1575,8 @@
                 ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${v.suggested_pct < 4 ? "badge-red" : "badge-slate"}">${Number(v.suggested_pct).toFixed(1)}%</span>`
                 : `<span class="text-[10px] text-slate-400">Chờ chốt</span>`;
               const rankTxt = v.rank_10 ? `Hạng ${v.rank_10}/${v.rank_total || 10}` : `${v.ratio_vs_median}× TB`;
-              const rescueDetails = (isRank10Early && (rwList.length || v.thumb_idea))
-                ? `<details class="mt-1"><summary class="cursor-pointer text-[10px] font-bold text-blue-700 hover:underline select-none">▾ Mở ${rwList.length || 3} gợi ý cứu CTR (Hạng 10/10)</summary><div class="mt-1 p-2 rounded bg-blue-50 border border-blue-200 text-[10px] space-y-1">${rwList.length ? `<ol class="list-decimal pl-4 text-blue-950">${rwList.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` : ""}${v.thumb_idea ? `<div class="text-purple-950"><b>🎨 Thumb:</b> ${esc(v.thumb_idea)}</div>` : ""}</div></details>`
+              const rescueDetails = (rwList.length || v.thumb_idea)
+                ? `<details class="mt-1"><summary class="cursor-pointer text-[10px] font-bold text-blue-700 hover:underline select-none">▾ Xem ${rwList.length ? rwList.length + " " : ""}gợi ý Title & Thumb${isRank10Early ? " (Hạng 10/10)" : ""}</summary><div class="mt-1 p-2 rounded bg-blue-50 border border-blue-200 text-[10px] space-y-1">${v.diagnosis ? `<div class="text-slate-700"><b>• Lý do:</b> ${esc(v.diagnosis)}</div>` : ""}${rwList.length ? `<ol class="list-decimal pl-4 text-blue-950">${rwList.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` : ""}${v.thumb_idea ? `<div class="text-purple-950"><b>🎨 Thumb:</b> ${esc(v.thumb_idea)}</div>` : ""}</div></details>`
                 : "";
               return `<tr id="vid-card-${esc(v.video_id || '')}" class="${isRank10Early ? "bg-amber-50/70" : "hover:bg-slate-50"} transition">
                 <td class="p-2"><img src="${esc(v.thumb_url || '')}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title + (v.title_en ? ' (' + v.title_en + ')' : ''))}" data-thumb-sub="${esc(v.chName + ' (' + v.admin + ') • ' + fmtInt(v.views) + ' views (' + v.ratio_vs_median + '× TB)')}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-20 h-11 object-cover rounded border border-amber-300" /></td>
