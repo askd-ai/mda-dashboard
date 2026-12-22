@@ -1040,10 +1040,23 @@
     }
 
     // Chuyển dòng text có URL cuối ("... | https://youtu.be/...") thành dòng gọn đẹp có link bấm trực tiếp
+    function jumpToVideoCard(vid) {
+      const el = document.getElementById("vid-card-" + vid);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("ring-2", "ring-blue-600", "ring-offset-2");
+      setTimeout(() => el.classList.remove("ring-2", "ring-blue-600", "ring-offset-2"), 2600);
+    }
+
     function formatBulletLine(line) {
       const m = String(line || "").match(/^(.*?)\s*\|\s*(https?:\/\/\S+)$/);
       if (m) {
-        return `${esc(m[1])} <a href="${esc(m[2])}" target="_blank" class="text-blue-700 font-semibold hover:underline ml-1">Xem ↗</a>`;
+        const vm = m[2].match(/youtu\.be\/([A-Za-z0-9_-]{11})|[?&]v=([A-Za-z0-9_-]{11})/);
+        const vid = vm ? (vm[1] || vm[2]) : "";
+        const jumpBtn = vid
+          ? ` <button type="button" onclick="jumpToVideoCard('${esc(vid)}')" class="ml-1 px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-semibold">↓ Chi tiết</button>`
+          : "";
+        return `${esc(m[1])} <a href="${esc(m[2])}" target="_blank" class="text-blue-700 font-semibold hover:underline ml-1">Xem ↗</a>${jumpBtn}`;
       }
       return esc(line);
     }
@@ -1404,7 +1417,7 @@
       document.getElementById("breakoutList").innerHTML = mergedWinners.length
         ? mergedWinners.map((v) => {
             const isSurge = v.kind === "surge";
-            return `<div class="p-3 rounded-lg ${isSurge ? "bg-blue-50/70 border border-blue-200" : "bg-green-50 border border-green-200"} space-y-1.5">
+            return `<div id="vid-card-${esc(v.video_id || '')}" class="p-3 rounded-lg ${isSurge ? "bg-blue-50/70 border border-blue-200" : "bg-green-50 border border-green-200"} space-y-1.5 transition">
               <div class="flex gap-2.5">
                 <img src="${esc(v.thumb_url || '')}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title + (v.title_en ? ' (' + v.title_en + ')' : ''))}" data-thumb-sub="${esc(v.chName + ' (' + v.admin + ') • ' + (isSurge ? fmtInt(v.views_per_day) + ' views/N' : fmtInt(v.views) + ' views') + (v.avd_min ? ' • AVD ' + v.avd_min + 'p' : '') + (v.avp_pct ? ' • AVP ' + v.avp_pct + '%' : ''))}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-24 h-14 object-cover rounded border border-slate-300 shrink-0" />
                 <div class="min-w-0">
@@ -1426,7 +1439,7 @@
       document.getElementById("underperfList").innerHTML = allUnder.length
         ? allUnder.map((v) => {
             const rwList = (Array.isArray(v.rewrite_titles) && v.rewrite_titles.length) ? v.rewrite_titles : (v.rewrite_title ? [v.rewrite_title] : []);
-            return `<div class="p-3 rounded-lg bg-amber-50 border border-amber-200 space-y-2">
+            return `<div id="vid-card-${esc(v.video_id || '')}" class="p-3 rounded-lg bg-amber-50 border border-amber-200 space-y-2 transition">
               <div class="flex gap-2.5">
                 <img src="${esc(v.thumb_url || '')}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title + (v.title_en ? ' (' + v.title_en + ')' : ''))}" data-thumb-sub="${esc(v.chName + ' (' + v.admin + ') • ' + fmtInt(v.views) + ' views (' + v.ratio_vs_median + '× TB)' + (v.avd_min ? ' • AVD ' + v.avd_min + 'p' : '') + (v.avp_pct ? ' • AVP ' + v.avp_pct + '%' : ''))}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-24 h-14 object-cover rounded border border-amber-300 shrink-0" />
                 <div class="min-w-0">
