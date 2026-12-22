@@ -278,7 +278,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h2 class="font-bold text-sm text-[#0F2544]">🚨 Bảng Cần Xử Lý Trong Ngày (5 Cột)</h2>
-              <p class="text-[11px] text-slate-500 mt-0.5">Chỉ lọc sự cố khẩn: <b>Tắt kiếm tiền • Claim/Ads • Tụt view ≤ -30% • Đứt lịch ≥ 3N • Video mới Hạng 10/10 (24h đầu, báo 1 lần)</b>.</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Chỉ lọc sự cố khẩn: <b>Tắt kiếm tiền • Bản quyền/Vàng tiền thật • Mất Đề xuất (Suggested &lt; 4%) • Tụt view ≤ -30% • Đứt lịch ≥ 3N • Video mới Hạng 10/10 (24h)</b>.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg cursor-pointer select-none">
@@ -322,15 +322,49 @@
           <div id="hcTrendSynthesisGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs"></div>
         </div>
 
-        <!-- KHỐI 4: CHỈ HIỆN KHI CÓ VIDEO MỚI RƠI HẠNG 10/10 TRONG 24H ĐẦU -->
-        <div id="hcRank10Card" class="card p-4 border-t-4 border-t-amber-500">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <div>
-              <h2 class="font-bold text-sm text-amber-800">⚡ Video Mới Rơi Hạng 10/10 (24h Đầu) — Gợi Ý Cứu CTR</h2>
-              <p class="text-[11px] text-slate-500 mt-0.5">Chỉ báo 1 lần duy nhất trong 24h đầu khi video mới rơi xuống Hạng 10/10 (&lt; 0.4× TB) — bấm vào thẻ để xem 3 gợi ý Tiêu đề & Thumbnail.</p>
+        <!-- KHỐI 4: TỔNG HỢP NHÓM VIDEO LÊN TỐT & KÉM HIỆU QUẢ HỆ THỐNG MDA (7 NGÀY — DẠNG BẢNG SIÊU GỌN ĐỂ QTK THEO DÕI) -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div class="card p-4 border-t-4 border-t-green-600 overflow-x-auto">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div>
+                <h2 class="font-bold text-sm text-green-800">🏆 Nhóm Video Lên Tốt Hệ Thống MDA (7N)</h2>
+                <p class="text-[11px] text-slate-500">Video mới vượt ≥ 1.8× TB & Top kéo sóng — click đúp Thumbnail để phóng to nét HD.</p>
+              </div>
+              <span id="mdaGoodCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full badge-green">0</span>
             </div>
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700">
+                  <th class="p-2 w-20">Thumb</th>
+                  <th class="p-2">Video & Kênh (QTK)</th>
+                  <th class="p-2 text-right whitespace-nowrap">Views / × TB</th>
+                  <th class="p-2 text-right whitespace-nowrap">Độ dài / AVD</th>
+                </tr>
+              </thead>
+              <tbody id="mdaGoodBody" class="divide-y divide-slate-200 align-top"></tbody>
+            </table>
           </div>
-          <div id="underperfList" class="space-y-2.5 text-xs"></div>
+
+          <div class="card p-4 border-t-4 border-t-amber-500 overflow-x-auto">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div>
+                <h2 class="font-bold text-sm text-amber-800">📉 Nhóm Video Kém Hiệu Quả Hệ Thống MDA (7N)</h2>
+                <p class="text-[11px] text-slate-500">Video ngang ≤ 0.4× TB để QTK theo dõi tổng thể (tập mới Hạng 10/10 trong 24h có nút mở gợi ý cứu CTR).</p>
+              </div>
+              <span id="mdaWeakCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full badge-amber">0</span>
+            </div>
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700">
+                  <th class="p-2 w-20">Thumb</th>
+                  <th class="p-2">Video & Kênh (QTK)</th>
+                  <th class="p-2 text-right whitespace-nowrap">Views / Hạng</th>
+                  <th class="p-2 text-right whitespace-nowrap">Suggested</th>
+                </tr>
+              </thead>
+              <tbody id="mdaWeakBody" class="divide-y divide-slate-200 align-top"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -1337,14 +1371,17 @@
       const ytMonOn = yts.filter((c) => c.monetization_enabled !== false && (c.monetization_status || "").indexOf("Đang bật") === 0).length;
       const ytMonOff = yts.filter((c) => c.monetization_enabled === false).length;
       const spOk = sps.filter((c) => (c.channel_status || "").indexOf("Hoạt động") === 0 && !(c.issues || []).some((x) => x.includes("[ĐỎ]"))).length;
+      const lostSugCnt = yts.filter((c) => c.lost_suggested).length;
+      const allBreak = yts.flatMap((c) => (c.breakout_videos || []).map((v) => ({ ...v, chName: c.channel_name, admin: c.admin })));
       const allUnder = yts.flatMap((c) => (c.underperf_videos || []).map((v) => ({ ...v, chName: c.channel_name, admin: c.admin })));
+      const allWeak7d = yts.flatMap((c) => ((c.weak_videos_7d && c.weak_videos_7d.length) ? c.weak_videos_7d : (c.underperf_videos || [])).map((v) => ({ ...v, chName: c.channel_name, admin: c.admin })));
       const ackedCnt = items.filter((it) => logMap[it.action_id] && logMap[it.action_id].status !== "Chưa nhận").length;
 
       document.getElementById("healthKpis").innerHTML =
         kpiCard("YouTube bật KT (Real-time)", `${ytMonOn} / ${yts.length}`, ytMonOff ? `<b class="text-red-600">🔴 ${ytMonOff} kênh ĐÃ TẮT KIẾM TIỀN!</b>` : "100% YPP đang bật ổn định", ytMonOff ? "border-t-red-600" : "border-t-green-600") +
         kpiCard("Spotify hoạt động đều", `${spOk} / ${sps.length}`, spOk === sps.length ? "0 kênh lỗi 404 / đứt lịch đăng" : `${sps.length - spOk} kênh cần kiểm tra lịch đăng`, spOk === sps.length ? "border-t-emerald-600" : "border-t-red-600") +
         kpiCard("Cần xử lý trong ngày", `${items.length} mục`, `QTK đã phản hồi: <b>${ackedCnt} / ${items.length}</b>`, items.some((i)=>i.severity==="red") ? "border-t-red-600" : "border-t-blue-600") +
-        kpiCard("Video mới Hạng 10/10 (24h)", `${allUnder.length} tập`, allUnder.length ? "Chỉ báo 1 lần trong 24h đầu (< 0.4× TB)" : "Không có video mới rơi Hạng 10/10", allUnder.length ? "border-t-amber-500" : "border-t-emerald-600");
+        kpiCard("Mất Đề xuất (Suggested)", `${lostSugCnt} / ${yts.length} kênh`, lostSugCnt ? `<b class="text-red-600">Suggested &lt; 4% trên chuỗi bài mới</b>` : "100% kênh có nguồn Suggested ổn định", lostSugCnt ? "border-t-red-600" : "border-t-emerald-600");
 
       // 5-Column Clean Table: Kênh | Phát sinh | Nguyên nhân | Giải pháp & Kế hoạch | Phản hồi QTK
       window.__CUR_ITEMS = items;
@@ -1475,36 +1512,88 @@
         `;
       }
 
-      // KHỐI 4: VIDEO MỚI HẠNG 10/10 TRONG 24H ĐẦU (SIÊU GỌN, BẤM MỚI BUNG 3 GỢI Ý TITLE & THUMB)
-      document.getElementById("underperfList").innerHTML = allUnder.length
-        ? allUnder.map((v) => {
-            const rwList = (Array.isArray(v.rewrite_titles) && v.rewrite_titles.length) ? v.rewrite_titles : (v.rewrite_title ? [v.rewrite_title] : []);
-            return `<div id="vid-card-${esc(v.video_id || '')}" class="p-3 rounded-lg bg-amber-50 border border-amber-200 space-y-2 transition">
-              <div class="flex gap-2.5 items-start">
-                <img src="${esc(v.thumb_url || '')}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title + (v.title_en ? ' (' + v.title_en + ')' : ''))}" data-thumb-sub="${esc(v.chName + ' (' + v.admin + ') • ' + fmtInt(v.views) + ' views (' + v.ratio_vs_median + '× TB)')}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-24 h-14 object-cover rounded border border-amber-300 shrink-0" />
-                <div class="min-w-0 flex-1">
-                  <a href="${esc(v.url)}" target="_blank" class="font-bold text-amber-950 hover:underline">${fmtTitleWithEn(v.title, v.title_en)} ↗</a>
-                  <div class="text-[11px] text-slate-600 mt-0.5"><b>${esc(v.chName)}</b> (${esc(v.admin)}) • ${esc(v.type)} (${v.duration_min || "-"}p) • <b class="text-red-700">${fmtInt(v.views)} views (${v.ratio_vs_median}× TB)</b></div>
-                </div>
-              </div>
-              <details class="group">
-                <summary class="cursor-pointer text-[11px] font-bold text-blue-800 hover:text-blue-950 select-none">▾ Xem chi tiết nguyên nhân & ${rwList.length || 3} gợi ý Tiêu đề / Thumbnail</summary>
-                <div class="mt-2 space-y-1.5">
-                  ${v.diagnosis ? `<div class="text-[11px] text-slate-800"><b>• Vì sao chưa hút click:</b> ${esc(v.diagnosis)}${v.thumb_analysis ? ` — ${esc(v.thumb_analysis)}` : ""}</div>` : ""}
-                  ${rwList.length ? `<div class="text-[11px] bg-blue-50 p-2 rounded border border-blue-200 space-y-1">
-                    <div class="font-bold text-blue-950">✍️ Gợi ý Tiêu đề mới tham khảo (${rwList.length} phương án):</div>
-                    <ol class="list-decimal pl-4 space-y-0.5 text-blue-950">${rwList.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>
-                    ${v.rewrite_title_reason ? `<div class="text-slate-600 pt-0.5"><i>↳ Lý do tối ưu hơn:</i> ${esc(v.rewrite_title_reason)}</div>` : ""}
-                  </div>` : ""}
-                  ${v.thumb_idea ? `<div class="text-[11px] bg-purple-50 p-2 rounded border border-purple-200 space-y-0.5">
-                    <div class="text-purple-950"><b>🎨 Ý tưởng Thumbnail tối ưu:</b> ${esc(v.thumb_idea)}</div>
-                    ${v.thumb_idea_reason ? `<div class="text-slate-600"><i>↳ Lý do tối ưu hơn:</i> ${esc(v.thumb_idea_reason)}</div>` : ""}
-                  </div>` : ""}
-                </div>
-              </details>
-            </div>`;
-          }).join("")
-        : `<div class="text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">✓ Hôm nay không có video mới nào rơi xuống Hạng 10/10 trong 24h đầu!</div>`;
+      // KHỐI 4: 2 BẢNG SIÊU GỌN THEO DÕI NHÓM VIDEO LÊN TỐT & KÉM HIỆU QUẢ HỆ THỐNG MDA (7 NGÀY)
+      const goodRows = [];
+      const seenGood = new Set();
+      allBreak.forEach((v) => {
+        if (seenGood.has(v.video_id)) return;
+        seenGood.add(v.video_id);
+        goodRows.push({ kind: "breakout", ...v });
+      });
+      yts.filter((c) => c.traffic_change_pct >= 30 && (c.top_drivers_3d || []).length > 0).forEach((c) => {
+        c.top_drivers_3d.slice(0, 2).forEach((d) => {
+          if (seenGood.has(d.video_id)) return;
+          seenGood.add(d.video_id);
+          goodRows.push({ kind: "surge", ...d, chName: c.channel_name, admin: c.admin, chGrowth: c.traffic_change_pct });
+        });
+      });
+
+      const goodBadge = document.getElementById("mdaGoodCountBadge");
+      if (goodBadge) goodBadge.textContent = `${goodRows.length} tập`;
+      const goodBody = document.getElementById("mdaGoodBody");
+      if (goodBody) {
+        goodBody.innerHTML = goodRows.length
+          ? goodRows.map((v) => {
+              const isSurge = v.kind === "surge";
+              const metricMain = isSurge ? `${fmtInt(v.views_per_day)}/N` : fmtInt(v.views);
+              const metricSub = isSurge ? `<span class="text-blue-700 font-semibold">Kéo +${v.chGrowth}%</span>` : `<span class="text-green-700 font-bold">${v.ratio_vs_median}× TB</span>`;
+              return `<tr id="vid-card-${esc(v.video_id || '')}" class="hover:bg-green-50/40 transition">
+                <td class="p-2"><img src="${esc(v.thumb_url || '')}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title + (v.title_en ? ' (' + v.title_en + ')' : ''))}" data-thumb-sub="${esc(v.chName + ' (' + v.admin + ') • ' + metricMain)}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-20 h-11 object-cover rounded border border-slate-300" /></td>
+                <td class="p-2">
+                  <a href="${esc(v.url)}" target="_blank" class="font-semibold text-[#0F2544] hover:underline line-clamp-2 leading-snug">${fmtTitleWithEn(v.title, v.title_en)} ↗</a>
+                  <div class="text-[10px] text-slate-500 mt-0.5"><b>${esc(v.chName)}</b> (${esc(v.admin)})${v.published_at ? ` • ${esc(v.published_at)}` : ""}</div>
+                </td>
+                <td class="p-2 text-right font-mono whitespace-nowrap">
+                  <div class="font-bold text-[#0F2544]">${metricMain}</div>
+                  <div class="text-[10px]">${metricSub}</div>
+                </td>
+                <td class="p-2 text-right font-mono whitespace-nowrap text-[11px] text-slate-600">
+                  <div>${v.duration_min ? v.duration_min + "p" : "-"}</div>
+                  <div class="text-[10px] text-slate-400">${v.avd_min ? `AVD ${v.avd_min}p` : ""}${v.avp_pct ? ` (${v.avp_pct}%)` : ""}</div>
+                </td>
+              </tr>`;
+            }).join("")
+          : `<tr><td colspan="4" class="p-4 text-center text-slate-400">Chưa có video vượt ≥ 1.8× TB trong 7 ngày qua.</td></tr>`;
+      }
+
+      const weakDedup = [];
+      const seenWeak = new Set();
+      allWeak7d.forEach((v) => {
+        if (seenWeak.has(v.video_id)) return;
+        seenWeak.add(v.video_id);
+        weakDedup.push(v);
+      });
+      const weakBadge = document.getElementById("mdaWeakCountBadge");
+      if (weakBadge) weakBadge.textContent = `${weakDedup.length} tập`;
+      const weakBody = document.getElementById("mdaWeakBody");
+      if (weakBody) {
+        weakBody.innerHTML = weakDedup.length
+          ? weakDedup.map((v) => {
+              const isRank10Early = Boolean(v.is_early_alert && v.rank_10 && v.rank_total && v.rank_10 >= v.rank_total);
+              const rwList = (Array.isArray(v.rewrite_titles) && v.rewrite_titles.length) ? v.rewrite_titles : (v.rewrite_title ? [v.rewrite_title] : []);
+              const sugHtml = (v.suggested_pct !== undefined && v.suggested_pct !== null)
+                ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${v.suggested_pct < 4 ? "badge-red" : "badge-slate"}">${Number(v.suggested_pct).toFixed(1)}%</span>`
+                : `<span class="text-[10px] text-slate-400">Chờ chốt</span>`;
+              const rankTxt = v.rank_10 ? `Hạng ${v.rank_10}/${v.rank_total || 10}` : `${v.ratio_vs_median}× TB`;
+              const rescueDetails = (isRank10Early && (rwList.length || v.thumb_idea))
+                ? `<details class="mt-1"><summary class="cursor-pointer text-[10px] font-bold text-blue-700 hover:underline select-none">▾ Mở ${rwList.length || 3} gợi ý cứu CTR (Hạng 10/10)</summary><div class="mt-1 p-2 rounded bg-blue-50 border border-blue-200 text-[10px] space-y-1">${rwList.length ? `<ol class="list-decimal pl-4 text-blue-950">${rwList.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` : ""}${v.thumb_idea ? `<div class="text-purple-950"><b>🎨 Thumb:</b> ${esc(v.thumb_idea)}</div>` : ""}</div></details>`
+                : "";
+              return `<tr id="vid-card-${esc(v.video_id || '')}" class="${isRank10Early ? "bg-amber-50/70" : "hover:bg-slate-50"} transition">
+                <td class="p-2"><img src="${esc(v.thumb_url || '')}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title + (v.title_en ? ' (' + v.title_en + ')' : ''))}" data-thumb-sub="${esc(v.chName + ' (' + v.admin + ') • ' + fmtInt(v.views) + ' views (' + v.ratio_vs_median + '× TB)')}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-20 h-11 object-cover rounded border border-amber-300" /></td>
+                <td class="p-2">
+                  <a href="${esc(v.url)}" target="_blank" class="font-semibold text-amber-950 hover:underline line-clamp-2 leading-snug">${fmtTitleWithEn(v.title, v.title_en)} ↗</a>
+                  <div class="text-[10px] text-slate-500 mt-0.5"><b>${esc(v.chName)}</b> (${esc(v.admin)}) • ${esc(v.published_at || "")} • ${v.duration_min || "-"}p</div>
+                  ${rescueDetails}
+                </td>
+                <td class="p-2 text-right font-mono whitespace-nowrap">
+                  <div class="font-bold text-red-700">${fmtInt(v.views)}</div>
+                  <div class="text-[10px] text-slate-600">${rankTxt} (${v.ratio_vs_median}×)</div>
+                </td>
+                <td class="p-2 text-right font-mono whitespace-nowrap">${sugHtml}</td>
+              </tr>`;
+            }).join("")
+          : `<tr><td colspan="4" class="p-4 text-center text-emerald-700 font-semibold">✓ Không có video kém hiệu quả (≤ 0.4× TB) trong 7 ngày qua!</td></tr>`;
+      }
     }
 
     function renderCompetitors() {
