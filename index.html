@@ -269,18 +269,22 @@
         </div>
       </div>
 
-      <!-- TAB 1: HEALTH CHECK & 4-PILLAR ANALYSIS -->
-      <section id="tab-health" class="space-y-5">
+      <!-- TAB 1: HEALTH CHECK & EXECUTIVE SUMMARY -->
+      <section id="tab-health" class="space-y-4">
         <div id="healthKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
 
-        <!-- 5-Column Executive Health Check Table -->
+        <!-- KHỐI 1: BẢNG CẦN XỬ LÝ TRONG NGÀY (5 CỘT NGANG GỌN — CHỈ ĐÚNG SỰ CỐ KHẨN & HẠNG 10/10 TRONG 24H) -->
         <div class="card p-4 overflow-x-auto">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <h2 class="font-bold text-sm text-[#0F2544]">🚨 Bảng Tổng Quan Health Check & Phản Hồi QTK</h2>
-              <p class="text-[11px] text-slate-500 mt-0.5">09:00 sáng: Full Check + Đối thủ • 17:00 chiều: Quick Check Tắt kiếm tiền & Claim • Bấm <b>↓ Chi tiết</b> để nhảy xuống phân tích sâu & 3 gợi ý Title/Thumbnail bên dưới.</p>
+              <h2 class="font-bold text-sm text-[#0F2544]">🚨 Bảng Cần Xử Lý Trong Ngày (5 Cột)</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">Chỉ lọc sự cố khẩn: <b>Tắt kiếm tiền • Claim/Ads • Tụt view ≤ -30% • Đứt lịch ≥ 3N • Video mới Hạng 10/10 (24h đầu, báo 1 lần)</b>.</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg cursor-pointer select-none">
+                <input id="chkHideCtvHc" type="checkbox" onchange="renderHealth()" class="rounded border-slate-400" />
+                <span>Ẩn kênh CTV</span>
+              </label>
               <span id="healthTimeBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full badge-blue"></span>
               <button id="btnAddManualNoteTop" class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold px-3 py-1 rounded-lg">+ Thêm ghi nhận QTK</button>
             </div>
@@ -299,56 +303,34 @@
           </table>
         </div>
 
-        <!-- Merged Winners (Breakout + Surging Drivers) vs Underperforming Videos (50/50 Layout) -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="card p-4 border-t-4 border-t-green-600">
-            <h2 class="font-bold text-sm text-green-700 mb-1">🔥 Video Thắng Lớn & Đang Kéo Sóng (Nhân bản vào Kế hoạch tuần tới)</h2>
-            <p class="text-[11px] text-slate-500 mb-3">Gộp chung video mới 7N vượt chuẩn độ dài và Top video đang kéo sóng tăng trưởng toàn kênh — học mẫu mô-típ, Title & Thumbnail.</p>
-            <div id="breakoutList" class="space-y-3 text-xs"></div>
+        <!-- KHỐI 2: GỢI Ý CHUNG HỆ THỐNG (GOM GỌN SPOTIFY <15P, CHÊNH RPM, BIẾN ĐỘNG CHỦ ĐÍCH — KHÔNG BẮT XÁC NHẬN) -->
+        <div id="hcGeneralNotesCard" class="card p-4 border-l-4 border-l-blue-600">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h2 class="font-bold text-sm text-[#0F2544]">💡 Gợi Ý & Ghi Chú Chung Hệ Thống <span class="font-normal text-xs text-slate-500">(Tham khảo — QTK chủ động đề xuất vào Kế hoạch Tuần/Tháng nếu muốn áp dụng)</span></h2>
           </div>
-          <div class="card p-4 border-t-4 border-t-amber-500">
-            <h2 class="font-bold text-sm text-amber-700 mb-1">📉 Video mới THẤP đột biến (Gợi ý Title & Thumbnail tối ưu + Lý do)</h2>
-            <p class="text-[11px] text-slate-500 mb-3">Cần tối ưu lại đóng gói Title/Thumbnail trong 24–48h để kéo lại tỷ lệ nhấp (CTR).</p>
-            <div id="underperfList" class="space-y-3 text-xs"></div>
-          </div>
+          <ul id="hcGeneralNotesList" class="space-y-1.5 text-xs text-slate-700"></ul>
         </div>
 
-        <!-- YouTube 14 Channels Health Table -->
-        <div class="card p-4 overflow-x-auto">
-          <h2 class="font-bold text-sm text-[#0F2544] mb-3">▶ Toàn cảnh 14 Kênh YouTube (Real-time YPP + 3N chốt vs TB 14N)</h2>
-          <table class="w-full text-xs text-left border-collapse">
-            <thead>
-              <tr class="bg-[#0F2544] text-white">
-                <th class="p-2.5 rounded-tl-lg">Tên kênh</th>
-                <th class="p-2.5">QTK</th>
-                <th class="p-2.5">Kiếm tiền (Real-time)</th>
-                <th class="p-2.5 text-right">Views/N (3N)</th>
-                <th class="p-2.5 text-right">Biến động</th>
-                <th class="p-2.5 text-right">AVD / AVP</th>
-                <th class="p-2.5 text-right">DT 3N / RPM</th>
-                <th class="p-2.5 rounded-tr-lg">Nguyên nhân chính</th>
-              </tr>
-            </thead>
-            <tbody id="ytHealthBody" class="divide-y divide-slate-200"></tbody>
-          </table>
+        <!-- KHỐI 3: TỔNG HỢP XU HƯỚNG ĐANG LÊN TỐT (PHÂN TÍCH NGẦM TỪ HỆ MDA + 10 ĐỐI THỦ — KHÔNG KỂ DÀI TỪNG VIDEO) -->
+        <div class="card p-4 border-t-4 border-t-emerald-600">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="font-bold text-sm text-emerald-800">🔥 Tổng Hợp Xu Hướng Đang Lên Tốt (Hệ Thống MDA & Thị Trường Đối Thủ)</h2>
+              <p id="hcTrendBasis" class="text-[11px] text-slate-500 mt-0.5">AI tự phân tích ngầm các tập thắng lớn để chắt lọc Mô-típ, Hình ảnh Thumbnail & Từ khóa hiệu quả nhất.</p>
+            </div>
+          </div>
+          <div id="hcTrendSynthesisGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs"></div>
         </div>
 
-        <!-- Spotify 9 Channels Deep Health Table -->
-        <div class="card p-4 overflow-x-auto">
-          <h2 class="font-bold text-sm text-[#0F2544] mb-3">🎧 Toàn cảnh & Phân tích sâu 9 Kênh Spotify Podcast (So cùng thị trường ngôn ngữ + Độ dài Mid-roll)</h2>
-          <table class="w-full text-xs text-left border-collapse">
-            <thead>
-              <tr class="bg-emerald-800 text-white">
-                <th class="p-2.5 rounded-tl-lg">Tên kênh Spotify</th>
-                <th class="p-2.5">QTK</th>
-                <th class="p-2.5 text-right">Plays / DT / RPM (Tuần)</th>
-                <th class="p-2.5">Tập gần nhất & Độ dài</th>
-                <th class="p-2.5 w-72">Nguyên nhân / Đánh giá</th>
-                <th class="p-2.5 rounded-tr-lg w-72">Giải pháp & Kế hoạch tuần tới</th>
-              </tr>
-            </thead>
-            <tbody id="spHealthBody" class="divide-y divide-slate-200 align-top"></tbody>
-          </table>
+        <!-- KHỐI 4: CHỈ HIỆN KHI CÓ VIDEO MỚI RƠI HẠNG 10/10 TRONG 24H ĐẦU -->
+        <div id="hcRank10Card" class="card p-4 border-t-4 border-t-amber-500">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <h2 class="font-bold text-sm text-amber-800">⚡ Video Mới Rơi Hạng 10/10 (24h Đầu) — Gợi Ý Cứu CTR</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">Chỉ báo 1 lần duy nhất trong 24h đầu khi video mới rơi xuống Hạng 10/10 (&lt; 0.4× TB) — bấm vào thẻ để xem 3 gợi ý Tiêu đề & Thumbnail.</p>
+            </div>
+          </div>
+          <div id="underperfList" class="space-y-2.5 text-xs"></div>
         </div>
       </section>
 
@@ -1066,6 +1048,8 @@
       const el = document.getElementById("vid-card-" + vid);
       if (!el) return;
       el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const det = el.querySelector("details");
+      if (det) det.open = true;
       el.classList.add("ring-2", "ring-blue-600", "ring-offset-2");
       setTimeout(() => el.classList.remove("ring-2", "ring-blue-600", "ring-offset-2"), 2600);
     }
@@ -1075,8 +1059,9 @@
       if (m) {
         const vm = m[2].match(/youtu\.be\/([A-Za-z0-9_-]{11})|[?&]v=([A-Za-z0-9_-]{11})/);
         const vid = vm ? (vm[1] || vm[2]) : "";
-        const jumpBtn = vid
-          ? ` <button type="button" onclick="jumpToVideoCard('${esc(vid)}')" class="ml-1 px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-semibold">↓ Chi tiết</button>`
+        const isRankAlert = /^⚡|^📉/.test(String(m[1] || "").trim());
+        const jumpBtn = (vid && isRankAlert)
+          ? ` <button type="button" onclick="jumpToVideoCard('${esc(vid)}')" class="ml-1 px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-semibold">↓ Gợi ý cứu CTR</button>`
           : "";
         return `${esc(m[1])} <a href="${esc(m[2])}" target="_blank" class="text-blue-700 font-semibold hover:underline ml-1">Xem ↗</a>${jumpBtn}`;
       }
@@ -1346,20 +1331,20 @@
       const yts = (h.channels || []).filter((c) => matchAdmin(c.admin));
       const sps = (h.spotify_channels || []).filter((c) => matchAdmin(c.admin));
       const logMap = getLogMap();
-      const items = (h.action_items || []).filter((it) => matchAdmin(it.admin));
+      const hideCtv = Boolean((document.getElementById("chkHideCtvHc") || {}).checked);
+      const items = (h.action_items || []).filter((it) => matchAdmin(it.admin) && (!hideCtv || it.admin !== "CTV"));
 
       const ytMonOn = yts.filter((c) => c.monetization_enabled !== false && (c.monetization_status || "").indexOf("Đang bật") === 0).length;
       const ytMonOff = yts.filter((c) => c.monetization_enabled === false).length;
       const spOk = sps.filter((c) => (c.channel_status || "").indexOf("Hoạt động") === 0 && !(c.issues || []).some((x) => x.includes("[ĐỎ]"))).length;
-      const allBreak = yts.flatMap((c) => (c.breakout_videos || []).map((v) => ({ ...v, chName: c.channel_name, admin: c.admin })));
       const allUnder = yts.flatMap((c) => (c.underperf_videos || []).map((v) => ({ ...v, chName: c.channel_name, admin: c.admin })));
       const ackedCnt = items.filter((it) => logMap[it.action_id] && logMap[it.action_id].status !== "Chưa nhận").length;
 
       document.getElementById("healthKpis").innerHTML =
         kpiCard("YouTube bật KT (Real-time)", `${ytMonOn} / ${yts.length}`, ytMonOff ? `<b class="text-red-600">🔴 ${ytMonOff} kênh ĐÃ TẮT KIẾM TIỀN!</b>` : "100% YPP đang bật ổn định", ytMonOff ? "border-t-red-600" : "border-t-green-600") +
-        kpiCard("Spotify hoạt động đều", `${spOk} / ${sps.length}`, `${sps.length - spOk} kênh cần bổ sung lịch đăng`, spOk === sps.length ? "border-t-emerald-600" : "border-t-amber-500") +
-        kpiCard("Đầu việc cần xử lý", `${items.length} mục`, `QTK đã xác nhận: <b>${ackedCnt} / ${items.length}</b>`, items.some((i)=>i.severity==="red") ? "border-t-red-600" : "border-t-blue-600") +
-        kpiCard("Video mới đột biến (7N)", `${allBreak.length} Cao • ${allUnder.length} Thấp`, "So đúng rổ độ dài (Shorts / Ngắn / Dài)", "border-t-indigo-600");
+        kpiCard("Spotify hoạt động đều", `${spOk} / ${sps.length}`, spOk === sps.length ? "0 kênh lỗi 404 / đứt lịch đăng" : `${sps.length - spOk} kênh cần kiểm tra lịch đăng`, spOk === sps.length ? "border-t-emerald-600" : "border-t-red-600") +
+        kpiCard("Cần xử lý trong ngày", `${items.length} mục`, `QTK đã phản hồi: <b>${ackedCnt} / ${items.length}</b>`, items.some((i)=>i.severity==="red") ? "border-t-red-600" : "border-t-blue-600") +
+        kpiCard("Video mới Hạng 10/10 (24h)", `${allUnder.length} tập`, allUnder.length ? "Chỉ báo 1 lần trong 24h đầu (< 0.4× TB)" : "Không có video mới rơi Hạng 10/10", allUnder.length ? "border-t-amber-500" : "border-t-emerald-600");
 
       // 5-Column Clean Table: Kênh | Phát sinh | Nguyên nhân | Giải pháp & Kế hoạch | Phản hồi QTK
       window.__CUR_ITEMS = items;
@@ -1443,117 +1428,83 @@
           }).join("")
         : `<tr><td colspan="5" class="p-4 text-center text-green-700 font-semibold">✓ Toàn bộ kênh trong nhóm lọc đang hoạt động ổn định!</td></tr>`;
 
-      // GỘP CHUNG Video mới CAO đột biến + Top Video đang kéo sóng thành 1 khối duy nhất bên trái (chống trùng video_id)
-      const mergedWinners = [];
-      const seenWin = new Set();
-      allBreak.forEach((v) => {
-        seenWin.add(v.video_id);
-        mergedWinners.push({ kind: "breakout", ...v });
-      });
-      yts.filter((c) => c.traffic_change_pct >= 35 && (c.top_drivers_3d || []).length > 0).forEach((c) => {
-        c.top_drivers_3d.forEach((d) => {
-          if (seenWin.has(d.video_id)) return;
-          seenWin.add(d.video_id);
-          mergedWinners.push({
-            kind: "surge",
-            ...d,
-            chName: c.channel_name,
-            admin: c.admin,
-            chGrowth: c.traffic_change_pct,
-          });
-        });
-      });
+      // KHỐI 2: GỢI Ý & GHI CHÚ CHUNG HỆ THỐNG (GOM GỌN SPOTIFY <15P, CHÊNH RPM, BIẾN ĐỘNG CHỦ ĐÍCH)
+      const gNotes = Array.isArray(h.general_notes) ? h.general_notes : [];
+      const gCard = document.getElementById("hcGeneralNotesCard");
+      const gList = document.getElementById("hcGeneralNotesList");
+      if (gCard && gList) {
+        if (!gNotes.length) {
+          gCard.classList.add("hidden");
+        } else {
+          gCard.classList.remove("hidden");
+          const toneMap = {
+            amber: "badge-amber",
+            blue: "badge-blue",
+            green: "badge-green",
+            slate: "badge-slate",
+          };
+          gList.innerHTML = gNotes.map((n) => `<li class="flex items-start gap-2 leading-relaxed">
+            <span class="shrink-0 px-2 py-0.5 rounded text-[10px] font-bold ${toneMap[n.tone] || "badge-slate"}">${esc(n.icon || "💡")} ${esc(n.tag || "Ghi chú")}</span>
+            <span class="text-slate-800">${esc(n.text || "")}</span>
+          </li>`).join("");
+        }
+      }
 
-      document.getElementById("breakoutList").innerHTML = mergedWinners.length
-        ? mergedWinners.map((v) => {
-            const isSurge = v.kind === "surge";
-            return `<div id="vid-card-${esc(v.video_id || '')}" class="p-3 rounded-lg ${isSurge ? "bg-blue-50/70 border border-blue-200" : "bg-green-50 border border-green-200"} space-y-1.5 transition">
-              <div class="flex gap-2.5">
-                <img src="${esc(v.thumb_url || '')}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title + (v.title_en ? ' (' + v.title_en + ')' : ''))}" data-thumb-sub="${esc(v.chName + ' (' + v.admin + ') • ' + (isSurge ? fmtInt(v.views_per_day) + ' views/N' : fmtInt(v.views) + ' views') + (v.avd_min ? ' • AVD ' + v.avd_min + 'p' : '') + (v.avp_pct ? ' • AVP ' + v.avp_pct + '%' : ''))}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-24 h-14 object-cover rounded border border-slate-300 shrink-0" />
-                <div class="min-w-0">
-                  <div class="mb-0.5"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isSurge ? "badge-blue" : "badge-green"}">${isSurge ? `🚀 Đang kéo sóng kênh (+${v.chGrowth}%)` : `🔥 Mới đăng 7N (${v.ratio_vs_median}× TB)`}</span></div>
-                  <a href="${esc(v.url)}" target="_blank" class="font-bold text-[#0F2544] hover:underline">${fmtTitleWithEn(v.title, v.title_en)} ↗</a>
-                  <div class="text-[11px] text-slate-600 mt-0.5"><b>${esc(v.chName)}</b> (${esc(v.admin)}) • ${v.duration_min || "-"}p${v.published_at ? ` • ${esc(v.published_at)}` : ""}</div>
-                  <div class="text-[11px] font-bold ${isSurge ? "text-blue-800" : "text-green-700"}">${isSurge ? `${fmtInt(v.views_per_day)} views/N` : `${fmtInt(v.views)} views`}${v.avd_min ? ` • AVD ${v.avd_min}p` : ""}${v.avp_pct ? ` • AVP ${v.avp_pct}%` : ""}${v.revenue ? ` • ${fmtUSD(v.revenue)}` : ""}</div>
-                </div>
-              </div>
-              ${v.ai_motif ? `<div class="text-[11px] text-slate-800"><b>• Mô-típ & Title tốt:</b> ${esc(v.ai_motif)}</div>` : ""}
-              ${v.diagnosis ? `<div class="text-[11px] text-slate-700"><b>• Nguyên nhân nội dung tốt:</b> ${esc(v.diagnosis)}</div>` : ""}
-              ${(v.ai_thumb_note || v.thumb_analysis) ? `<div class="text-[11px] text-slate-700"><b>• Hình ảnh Thumb:</b> ${esc(v.ai_thumb_note || v.thumb_analysis)}</div>` : ""}
-              ${v.action_suggestion ? `<div class="text-[11px] text-green-900 bg-white/80 p-2 rounded border border-green-200"><b>👉 Kế hoạch tuần tới:</b> ${esc(v.action_suggestion)}</div>` : ""}
-            </div>`;
-          }).join("")
-        : `<p class="text-slate-400">Chưa có video thắng lớn hoặc kéo sóng đột biến trong nhóm lọc hiện tại.</p>`;
+      // KHỐI 3: TỔNG HỢP XU HƯỚNG ĐANG LÊN TỐT (MÔ-TÍP • HÌNH ẢNH • TỪ KHÓA — TỔNG HỢP NGẦM, KHÔNG KỂ DÀI TỪNG VIDEO)
+      const ts = h.trend_synthesis || null;
+      const tsBasis = document.getElementById("hcTrendBasis");
+      const tsGrid = document.getElementById("hcTrendSynthesisGrid");
+      if (tsBasis && ts && ts.data_basis) tsBasis.textContent = ts.data_basis;
+      if (tsGrid) {
+        const motifs = (ts && Array.isArray(ts.motifs) && ts.motifs.length) ? ts.motifs : ["Đang tổng hợp dữ liệu mô-típ nổi bật từ đợt quét gần nhất."];
+        const visuals = (ts && Array.isArray(ts.visuals) && ts.visuals.length) ? ts.visuals : ["Ảnh tương phản 2 bối cảnh rõ rệt, 0 chữ thừa & sạch dấu AI."];
+        const keywords = (ts && Array.isArray(ts.keywords) && ts.keywords.length) ? ts.keywords : ["Ngôi thứ nhất mở mâu thuẫn trực diện ngay 5–7 từ đầu."];
+        tsGrid.innerHTML = `
+          <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1.5">
+            <div class="font-bold text-emerald-950">🎭 Mô-típ nội dung đang lên mạnh</div>
+            <ul class="list-disc pl-4 space-y-1 text-slate-800 leading-relaxed">${motifs.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
+          </div>
+          <div class="p-3 rounded-xl bg-purple-50/60 border border-purple-200 space-y-1.5">
+            <div class="font-bold text-purple-950">🖼️ Yếu tố Hình ảnh (Thumbnail) hút click</div>
+            <ul class="list-disc pl-4 space-y-1 text-slate-800 leading-relaxed">${visuals.map((v) => `<li>${esc(v)}</li>`).join("")}</ul>
+          </div>
+          <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-200 space-y-1.5">
+            <div class="font-bold text-blue-950">🔑 Từ khóa, Cấu trúc Tiêu đề & Độ dài</div>
+            <ul class="list-disc pl-4 space-y-1 text-slate-800 leading-relaxed">${keywords.map((k) => `<li>${esc(k)}</li>`).join("")}</ul>
+          </div>
+        `;
+      }
 
-      // Underperforming Videos with (EN) + 2-3 Concrete Title Options + Reasons
+      // KHỐI 4: VIDEO MỚI HẠNG 10/10 TRONG 24H ĐẦU (SIÊU GỌN, BẤM MỚI BUNG 3 GỢI Ý TITLE & THUMB)
       document.getElementById("underperfList").innerHTML = allUnder.length
         ? allUnder.map((v) => {
             const rwList = (Array.isArray(v.rewrite_titles) && v.rewrite_titles.length) ? v.rewrite_titles : (v.rewrite_title ? [v.rewrite_title] : []);
             return `<div id="vid-card-${esc(v.video_id || '')}" class="p-3 rounded-lg bg-amber-50 border border-amber-200 space-y-2 transition">
-              <div class="flex gap-2.5">
-                <img src="${esc(v.thumb_url || '')}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title + (v.title_en ? ' (' + v.title_en + ')' : ''))}" data-thumb-sub="${esc(v.chName + ' (' + v.admin + ') • ' + fmtInt(v.views) + ' views (' + v.ratio_vs_median + '× TB)' + (v.avd_min ? ' • AVD ' + v.avd_min + 'p' : '') + (v.avp_pct ? ' • AVP ' + v.avp_pct + '%' : ''))}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-24 h-14 object-cover rounded border border-amber-300 shrink-0" />
-                <div class="min-w-0">
+              <div class="flex gap-2.5 items-start">
+                <img src="${esc(v.thumb_url || '')}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title + (v.title_en ? ' (' + v.title_en + ')' : ''))}" data-thumb-sub="${esc(v.chName + ' (' + v.admin + ') • ' + fmtInt(v.views) + ' views (' + v.ratio_vs_median + '× TB)')}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-24 h-14 object-cover rounded border border-amber-300 shrink-0" />
+                <div class="min-w-0 flex-1">
                   <a href="${esc(v.url)}" target="_blank" class="font-bold text-amber-950 hover:underline">${fmtTitleWithEn(v.title, v.title_en)} ↗</a>
-                  <div class="text-[11px] text-slate-600 mt-0.5"><b>${esc(v.chName)}</b> (${esc(v.admin)}) • ${esc(v.published_at)} • ${esc(v.type)} (${v.duration_min || "-"}p)</div>
-                  <div class="text-[11px] font-bold text-red-700">${fmtInt(v.views)} views (${v.ratio_vs_median}× TB)${v.avd_min ? ` • AVD ${v.avd_min}p` : ""}${v.avp_pct ? ` • AVP ${v.avp_pct}%` : ""}</div>
+                  <div class="text-[11px] text-slate-600 mt-0.5"><b>${esc(v.chName)}</b> (${esc(v.admin)}) • ${esc(v.type)} (${v.duration_min || "-"}p) • <b class="text-red-700">${fmtInt(v.views)} views (${v.ratio_vs_median}× TB)</b></div>
                 </div>
               </div>
-              ${v.diagnosis ? `<div class="text-[11px] text-slate-800"><b>• Vì sao chưa hút click:</b> ${esc(v.diagnosis)}${v.thumb_analysis ? ` — ${esc(v.thumb_analysis)}` : ""}</div>` : ""}
-              ${rwList.length ? `<div class="text-[11px] bg-blue-50 p-2 rounded border border-blue-200 space-y-1">
-                <div class="font-bold text-blue-950">✍️ Gợi ý Tiêu đề mới tham khảo (${rwList.length} phương án):</div>
-                <ol class="list-decimal pl-4 space-y-0.5 text-blue-950">${rwList.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>
-                ${v.rewrite_title_reason ? `<div class="text-slate-600 pt-0.5"><i>↳ Lý do tối ưu hơn:</i> ${esc(v.rewrite_title_reason)}</div>` : ""}
-              </div>` : ""}
-              ${v.thumb_idea ? `<div class="text-[11px] bg-purple-50 p-2 rounded border border-purple-200 space-y-0.5">
-                <div class="text-purple-950"><b>🎨 Ý tưởng Thumbnail tối ưu:</b> ${esc(v.thumb_idea)}</div>
-                ${v.thumb_idea_reason ? `<div class="text-slate-600"><i>↳ Lý do tối ưu hơn:</i> ${esc(v.thumb_idea_reason)}</div>` : ""}
-              </div>` : ""}
+              <details class="group">
+                <summary class="cursor-pointer text-[11px] font-bold text-blue-800 hover:text-blue-950 select-none">▾ Xem chi tiết nguyên nhân & ${rwList.length || 3} gợi ý Tiêu đề / Thumbnail</summary>
+                <div class="mt-2 space-y-1.5">
+                  ${v.diagnosis ? `<div class="text-[11px] text-slate-800"><b>• Vì sao chưa hút click:</b> ${esc(v.diagnosis)}${v.thumb_analysis ? ` — ${esc(v.thumb_analysis)}` : ""}</div>` : ""}
+                  ${rwList.length ? `<div class="text-[11px] bg-blue-50 p-2 rounded border border-blue-200 space-y-1">
+                    <div class="font-bold text-blue-950">✍️ Gợi ý Tiêu đề mới tham khảo (${rwList.length} phương án):</div>
+                    <ol class="list-decimal pl-4 space-y-0.5 text-blue-950">${rwList.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>
+                    ${v.rewrite_title_reason ? `<div class="text-slate-600 pt-0.5"><i>↳ Lý do tối ưu hơn:</i> ${esc(v.rewrite_title_reason)}</div>` : ""}
+                  </div>` : ""}
+                  ${v.thumb_idea ? `<div class="text-[11px] bg-purple-50 p-2 rounded border border-purple-200 space-y-0.5">
+                    <div class="text-purple-950"><b>🎨 Ý tưởng Thumbnail tối ưu:</b> ${esc(v.thumb_idea)}</div>
+                    ${v.thumb_idea_reason ? `<div class="text-slate-600"><i>↳ Lý do tối ưu hơn:</i> ${esc(v.thumb_idea_reason)}</div>` : ""}
+                  </div>` : ""}
+                </div>
+              </details>
             </div>`;
           }).join("")
-        : `<p class="text-slate-400">Không có video công khai nào tụt dưới 40% mặt bằng nhóm độ dài.</p>`;
-
-      // YouTube 14 Channels Table
-      document.getElementById("ytHealthBody").innerHTML = yts.map((c) => {
-        const chgCls = c.traffic_change_pct <= -25 ? "text-red-700 font-bold" : c.traffic_change_pct >= 25 ? "text-green-700 font-bold" : "text-slate-700";
-        const monOk = c.monetization_enabled !== false && (c.monetization_status || "").includes("Đang bật");
-        const cLines = toLines(c.causes_list, c.root_cause_summary);
-        return `<tr class="${c.monetization_enabled === false ? "bg-red-50/70" : "hover:bg-slate-50"}">
-          <td class="p-2.5"><div class="font-semibold text-[#0F2544]">${esc(c.channel_name)}</div><div class="text-[10px] text-slate-400">${esc(c.tier || "")}</div></td>
-          <td class="p-2.5">${esc(c.admin)}</td>
-          <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${monOk ? "badge-green" : "badge-red"}">${esc(c.monetization_status)}</span></td>
-          <td class="p-2.5 text-right font-mono">${fmtInt(c.recent_3d_daily_views)}</td>
-          <td class="p-2.5 text-right ${chgCls}">${c.traffic_change_pct >= 0 ? "+" : ""}${c.traffic_change_pct}%</td>
-          <td class="p-2.5 text-right font-mono">${c.recent_3d_avd_min || "-"}p / ${c.recent_3d_avp_pct || "-"}%</td>
-          <td class="p-2.5 text-right font-mono">${fmtUSD(c.recent_3d_rev)}<div class="text-[10px] text-slate-400">RPM $${c.recent_3d_rpm}</div></td>
-          <td class="p-2.5 text-[11px] text-slate-700 max-w-md">${cLines.map((l) => `<div>• ${esc(l)}</div>`).join("")}</td>
-        </tr>`;
-      }).join("");
-
-      // Spotify 9 Channels Deep Table
-      document.getElementById("spHealthBody").innerHTML = sps.map((s) => {
-        const hasRed = (s.issues || []).some((x) => x.includes("[ĐỎ]"));
-        const cLines = toLines(s.causes_list, (s.issues || []).join(" | ") || "Hoạt động ổn định");
-        const sLines = toLines(s.solutions_list, "Duy trì lịch đăng đều 7 tập/tuần.");
-        return `<tr class="${hasRed ? "bg-red-50/70" : "hover:bg-slate-50"}">
-          <td class="p-2.5">
-            <div class="font-semibold text-[#0F2544]">${esc(s.channel_name)}</div>
-            <div class="text-[10px] text-slate-400">${esc(s.tier || "")} • Thị trường ${esc(s.lang || "-")}</div>
-            <div class="mt-1"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${hasRed ? "badge-red" : "badge-green"}">${esc(s.channel_status)}</span></div>
-          </td>
-          <td class="p-2.5 font-semibold">${esc(s.admin)}</td>
-          <td class="p-2.5 text-right font-mono whitespace-nowrap">
-            <div class="font-bold text-[#0F2544]">${fmtInt(s.weekly_plays)} plays</div>
-            <div class="text-green-700 font-semibold">${fmtUSD(s.weekly_rev)}</div>
-            <div class="text-[10px] text-slate-500">RPM $${Number(s.weekly_rpm || 0).toFixed(1)}</div>
-          </td>
-          <td class="p-2.5">
-            <div class="font-semibold ${hasRed ? "text-red-700" : "text-slate-800"}">${esc(s.latest_date_label || "-")}${s.latest_dur_min ? ` • ${s.latest_dur_min}p` : ""}</div>
-            <div class="text-[11px] text-slate-600 mt-0.5 max-w-[220px]" title="${esc(s.latest_episode)}">${fmtTitleWithEn(s.latest_episode || "-", s.latest_episode_en)}</div>
-          </td>
-          <td class="p-2.5 text-[11px] text-slate-700"><ul class="list-disc pl-3.5 space-y-1">${cLines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></td>
-          <td class="p-2.5 text-[11px] text-blue-950"><ol class="list-decimal pl-3.5 space-y-1">${sLines.map((l) => `<li>${esc(l)}</li>`).join("")}</ol></td>
-        </tr>`;
-      }).join("");
+        : `<div class="text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">✓ Hôm nay không có video mới nào rơi xuống Hạng 10/10 trong 24h đầu!</div>`;
     }
 
     function renderCompetitors() {
