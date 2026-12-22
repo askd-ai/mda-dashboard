@@ -218,6 +218,9 @@
             <span class="hidden md:inline">Thông báo</span>
             <span id="notifUnreadBadge" class="hidden px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold leading-none">0</span>
           </button>
+          <button id="btnDesktopNotif" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-emerald-400/50 flex items-center gap-1.5" title="Bật thông báo Popup góc màn hình Windows tự động sau mỗi lần Health Check">
+            <span id="desktopNotifLabel">🖥️ Bật Popup</span>
+          </button>
           <a id="sheetLink" href="#" target="_blank" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Master Sheet ↗</a>
           <span id="userRoleBadge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-600 text-white"></span>
           <span id="userEmailBadge" class="text-[11px] text-blue-200 hidden sm:inline"></span>
@@ -238,6 +241,24 @@
     </header>
 
     <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
+
+      <!-- Gợi ý bật Popup góc màn hình Windows (chỉ hiện 1 lần khi chưa cấp quyền) -->
+      <div id="desktopPopupPrompt" class="hidden no-print rounded-xl border border-emerald-300 bg-gradient-to-r from-emerald-50 to-teal-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
+        <div class="text-slate-800 flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold">MỚI</span>
+          <span>Bật <b>Popup thông báo góc màn hình Windows</b> để tự làm mới mỗi <b>5 phút</b> & báo ngay khi có <b>Health Check (09:00 / 17:00)</b> hoặc phản hồi mới — kể cả khi đang mở tab khác!</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnPromptEnablePopup" class="bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">🖥️ Bật Popup ngay</button>
+          <button id="btnPromptHidePopup" class="text-slate-500 hover:text-slate-800 text-[11px] font-semibold px-2 py-1">Để sau</button>
+        </div>
+      </div>
+
+      <!-- Thanh thông báo khi có dữ liệu mới nhưng người dùng đang gõ form -->
+      <div id="pendingFreshBanner" class="hidden no-print rounded-xl border border-blue-300 bg-blue-50 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
+        <div id="pendingFreshText" class="text-blue-950 font-semibold">🔄 Đã có dữ liệu Health Check / phản hồi mới từ hệ thống.</div>
+        <button id="btnApplyPendingFresh" class="bg-blue-700 hover:bg-blue-600 text-white text-[11px] font-bold px-3 py-1 rounded-lg">↻ Cập nhật hiển thị ngay</button>
+      </div>
 
       <!-- Thanh Thông báo nhanh khi có phản hồi / duyệt mới từ Quản lý hoặc QTK -->
       <div id="notifBanner" class="hidden no-print rounded-xl border border-amber-300 bg-gradient-to-r from-amber-50 to-blue-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
@@ -1114,11 +1135,12 @@
           if (btnKpi) btnKpi.classList.toggle("hidden", !up.isManager);
           const btnNp = document.getElementById("btnSaveNextPlan");
           if (btnNp) btnNp.classList.toggle("hidden", !up.isManager);
-          document.getElementById("subMeta").textContent = `Cập nhật lúc ${res.generatedAt} • ${res.channels.length} kênh • ${(res.actionLogs || []).length} nhật ký • ${(res.qtkReports || []).length} báo cáo QTK`;
+          document.getElementById("subMeta").textContent = `Cập nhật lúc ${res.generatedAt} • ${res.channels.length} kênh • ${(res.actionLogs || []).length} nhật ký • ${(res.qtkReports || []).length} báo cáo QTK • Tự làm mới 5p`;
           initWeekDropdown();
           initMonthlyBizDropdown();
           initChannelPicker();
           renderAll();
+          if (typeof initDesktopPopupAndAutoPoll === "function") initDesktopPopupAndAutoPoll(res);
         })
         .withFailureHandler((err) => {
           document.getElementById("btnUnlock").textContent = "Vào xem Dashboard";
@@ -4367,8 +4389,10 @@
       if (unread.length > 0) {
         badge.textContent = unread.length > 99 ? "99+" : String(unread.length);
         badge.classList.remove("hidden");
+        document.title = `(${unread.length}) Dashboard Hệ thống Kênh YouTube & Spotify MDA`;
       } else {
         badge.classList.add("hidden");
+        document.title = "Dashboard Hệ thống Kênh YouTube & Spotify MDA";
       }
 
       if (cntEl) cntEl.textContent = `${unread.length} chưa đọc / ${CURRENT_NOTIFS.length}`;
@@ -4447,6 +4471,310 @@
     }
     document.getElementById("btnGenWeeklySlides").addEventListener("click", () => triggerSlides("weekly"));
     document.getElementById("btnGenMonthlySlides").addEventListener("click", () => triggerSlides("monthly"));
+
+    /* === AUTO-REFRESH (5 PHÚT) + POPUP THÔNG BÁO GÓC MÀN HÌNH WINDOWS === */
+    const AUTO_POLL_MS = 5 * 60 * 1000;
+    let AUTO_POLL_TIMER = null;
+    let LAST_POLL_TS = Date.now();
+    let PENDING_FRESH_STATE = null;
+    let TOAST_TIMER = null;
+
+    function showAutoToast(msg, tone = "info", durationMs = 4500) {
+      let el = document.getElementById("autoUpdateToast");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "autoUpdateToast";
+        el.className = "fixed bottom-5 left-5 z-[75] max-w-sm px-4 py-2.5 rounded-xl shadow-xl border text-xs font-semibold transition-all duration-300 no-print";
+        document.body.appendChild(el);
+      }
+      const tones = {
+        info: "bg-[#0F2544] text-white border-blue-400/40",
+        success: "bg-emerald-700 text-white border-emerald-400/50",
+        warn: "bg-amber-50 text-amber-950 border-amber-400",
+      };
+      el.className = "fixed bottom-5 left-5 z-[75] max-w-sm px-4 py-2.5 rounded-xl shadow-xl border text-xs font-semibold transition-all duration-300 no-print " + (tones[tone] || tones.info);
+      el.textContent = msg;
+      el.style.opacity = "1";
+      el.classList.remove("hidden");
+      if (TOAST_TIMER) clearTimeout(TOAST_TIMER);
+      TOAST_TIMER = setTimeout(() => {
+        el.style.opacity = "0";
+        setTimeout(() => el.classList.add("hidden"), 280);
+      }, durationMs);
+    }
+
+    function playSoftChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [[880, 0, 0.14], [1174.66, 0.13, 0.18]].forEach(([freq, offset, dur]) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + offset);
+          gain.gain.setValueAtTime(0.001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + offset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + dur + 0.02);
+        });
+      } catch (_) {}
+    }
+
+    function updateDesktopNotifBtn() {
+      const btn = document.getElementById("btnDesktopNotif");
+      const lbl = document.getElementById("desktopNotifLabel");
+      const prompt = document.getElementById("desktopPopupPrompt");
+      if (!btn || !lbl) return;
+      if (!("Notification" in window)) {
+        btn.classList.add("hidden");
+        if (prompt) prompt.classList.add("hidden");
+        return;
+      }
+      const perm = Notification.permission;
+      if (perm === "granted") {
+        lbl.textContent = "🟢 Popup: BẬT";
+        btn.className = "bg-emerald-800/90 hover:bg-emerald-700 text-emerald-100 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-emerald-400/60 flex items-center gap-1.5";
+        btn.title = "Popup góc màn hình Windows đang BẬT (tự kiểm tra mỗi 5 phút). Bấm để test thử popup!";
+        if (prompt) prompt.classList.add("hidden");
+      } else if (perm === "denied") {
+        lbl.textContent = "🔕 Popup bị chặn";
+        btn.className = "bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-600 flex items-center gap-1.5";
+        btn.title = "Trình duyệt đang chặn Popup. Bấm để xem hướng dẫn mở lại (mất 5 giây).";
+        if (prompt) prompt.classList.add("hidden");
+      } else {
+        lbl.textContent = "🖥️ Bật Popup";
+        btn.className = "bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-emerald-400/50 flex items-center gap-1.5";
+        btn.title = "Bật thông báo Popup góc màn hình Windows tự động sau mỗi lần Health Check";
+        if (prompt) {
+          const hiddenPref = localStorage.getItem("mda_hide_popup_prompt") === "1";
+          prompt.classList.toggle("hidden", hiddenPref);
+        }
+      }
+    }
+
+    function fireDesktopPopup(title, body, onClickAction, tagKey) {
+      if (!("Notification" in window) || Notification.permission !== "granted") return false;
+      try {
+        const opts = {
+          body: String(body || ""),
+          tag: tagKey || ("mda-notif-" + Date.now()),
+          requireInteraction: true,
+        };
+        const n = new Notification(String(title || "Dashboard MDA"), opts);
+        n.onclick = () => {
+          try { window.focus(); } catch (_) {}
+          if (typeof onClickAction === "function") onClickAction();
+          n.close();
+        };
+        playSoftChime();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function handleDesktopNotifClick() {
+      if (!("Notification" in window)) {
+        showAutoToast("Trình duyệt này chưa hỗ trợ Desktop Notification.", "warn");
+        return;
+      }
+      if (Notification.permission === "granted") {
+        fireDesktopPopup(
+          "🧪 Test Popup Dashboard MDA — Đang hoạt động!",
+          "Tự làm mới ngầm mỗi 5 phút • Sẽ tự bật thông báo góc màn hình ngay khi có Health Check (09:00 / 17:00) hoặc phản hồi mới.",
+          () => { const tb = document.querySelector('.tab-btn[data-tab="health"]'); if (tb) tb.click(); },
+          "mda-test-" + Date.now()
+        );
+        showAutoToast("✅ Đã gửi thử 1 Popup góc màn hình Windows!", "success");
+        return;
+      }
+      if (Notification.permission === "denied") {
+        showAutoToast("🔒 Đang bị chặn: Bấm biểu tượng cài đặt/ổ khóa bên trái thanh địa chỉ Chrome → Thông báo (Notifications) → Cho phép (Allow), rồi tải lại trang.", "warn", 8000);
+        return;
+      }
+      Notification.requestPermission().then((perm) => {
+        updateDesktopNotifBtn();
+        if (perm === "granted") {
+          fireDesktopPopup(
+            "✅ Đã bật Popup Dashboard MDA thành công!",
+            "Mỗi 5 phút Dashboard tự kiểm tra ngầm: có đợt Health Check mới (09:00 / 17:00) hoặc phản hồi mới sẽ tự bật thông báo tại đây!",
+            () => { const tb = document.querySelector('.tab-btn[data-tab="health"]'); if (tb) tb.click(); },
+            "mda-welcome"
+          );
+          showAutoToast("🟢 Đã bật Popup góc màn hình Windows + Tự làm mới 5 phút!", "success");
+        } else if (perm === "denied") {
+          showAutoToast("Bạn vừa chọn chặn thông báo. Có thể bật lại bất cứ lúc nào ở biểu tượng ổ khóa thanh địa chỉ Chrome.", "warn", 6000);
+        }
+      });
+    }
+
+    function isUserActivelyEditing() {
+      const openModalIds = ["actionModal", "proposalModal", "kpiModal", "qtkReportModal", "cmtDrawer"];
+      if (openModalIds.some((id) => { const m = document.getElementById(id); return m && !m.classList.contains("hidden"); })) {
+        return true;
+      }
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT" || ae.tagName === "SELECT")) {
+        if (ae.id && (ae.id.startsWith("hc-note-") || ae.id.startsWith("hc-sel-") || ae.id.startsWith("cmt"))) return true;
+        if (ae.tagName === "TEXTAREA") return true;
+      }
+      return false;
+    }
+
+    function getNotifiedDesktopIds() {
+      try {
+        const raw = localStorage.getItem("mda_desktop_notified_ids__" + ACTIVE_EMAIL);
+        return new Set(raw ? JSON.parse(raw) : []);
+      } catch (_) { return new Set(); }
+    }
+
+    function saveNotifiedDesktopIds(setObj) {
+      try {
+        const arr = Array.from(setObj).slice(-120);
+        localStorage.setItem("mda_desktop_notified_ids__" + ACTIVE_EMAIL, JSON.stringify(arr));
+      } catch (_) {}
+    }
+
+    function seedDesktopNotifState(res) {
+      const hcAt = (res && res.health && res.health.checked_at) ? String(res.health.checked_at) : "";
+      if (hcAt && !localStorage.getItem("mda_desktop_notified_hc__" + ACTIVE_EMAIL)) {
+        localStorage.setItem("mda_desktop_notified_hc__" + ACTIVE_EMAIL, hcAt);
+      }
+      const ids = getNotifiedDesktopIds();
+      if (ids.size === 0 && typeof buildNotificationsForCurrentUser === "function") {
+        buildNotificationsForCurrentUser().forEach((n) => ids.add(n.id));
+        saveNotifiedDesktopIds(ids);
+      }
+    }
+
+    function applyFreshState(res, reasonText) {
+      PENDING_FRESH_STATE = null;
+      const pBanner = document.getElementById("pendingFreshBanner");
+      if (pBanner) pBanner.classList.add("hidden");
+      STATE = res;
+      document.getElementById("subMeta").textContent = `Cập nhật lúc ${res.generatedAt} • ${res.channels.length} kênh • ${(res.actionLogs || []).length} nhật ký • ${(res.qtkReports || []).length} báo cáo QTK • Tự làm mới 5p`;
+      initWeekDropdown();
+      initMonthlyBizDropdown();
+      initChannelPicker();
+      renderAll();
+      if (reasonText) showAutoToast(reasonText, "info", 4500);
+    }
+
+    function pollDashboardUpdates() {
+      if (!ACTIVE_EMAIL || !STATE) return;
+      LAST_POLL_TS = Date.now();
+      const prevHcAt = (STATE.health && STATE.health.checked_at) ? String(STATE.health.checked_at) : "";
+      const prevLogLen = (STATE.actionLogs || []).length;
+      const prevCmtLen = (STATE.comments || []).length;
+      const prevQtkLen = (STATE.qtkReports || []).length;
+
+      google.script.run
+        .withSuccessHandler((res) => {
+          if (!res || !res.ok) return;
+          const newHcAt = (res.health && res.health.checked_at) ? String(res.health.checked_at) : "";
+          const lastNotifHc = localStorage.getItem("mda_desktop_notified_hc__" + ACTIVE_EMAIL) || prevHcAt;
+          const isNewHealth = Boolean(newHcAt && newHcAt !== prevHcAt);
+
+          // 1. Kiểm tra có đợt Health Check mới (09:00 / 17:00) hay không
+          if (newHcAt && newHcAt !== lastNotifHc) {
+            localStorage.setItem("mda_desktop_notified_hc__" + ACTIVE_EMAIL, newHcAt);
+            const items = (res.health && res.health.action_items) || [];
+            const up = res.userPerm || {};
+            const myItems = up.isManager ? items : items.filter((it) => (up.allowedAdmins || []).includes(it.admin));
+            const tktCnt = ((res.health && res.health.channels) || []).filter((c) => c.monetization_enabled === false).length;
+            const chPreview = myItems.slice(0, 3).map((x) => x.channel_name).join(", ");
+            const bodyTxt = up.isManager
+              ? `Toàn hệ thống: ${items.length} đầu việc cần lưu ý • ${tktCnt ? "🔴 " + tktCnt + " kênh TKT!" : "100% YPP an toàn"}. Bấm để xem chi tiết!`
+              : (myItems.length
+                  ? `Bạn có ${myItems.length} kênh cần xem & xác nhận (${chPreview}${myItems.length > 3 ? "…" : ""}). Bấm để mở Dashboard!`
+                  : `Các kênh bạn phụ trách đều đang ổn định (${newHcAt}).`);
+            fireDesktopPopup(
+              `🚨 Health Check MDA mới (${newHcAt})`,
+              bodyTxt,
+              () => { const tb = document.querySelector('.tab-btn[data-tab="health"]'); if (tb) tb.click(); },
+              "mda-hc-" + newHcAt
+            );
+          }
+
+          // 2. Tạm tính thông báo mới (Quản lý duyệt / QTK phản hồi / Comment tag)
+          const prevStateBackup = STATE;
+          STATE = res;
+          const allNotifs = buildNotificationsForCurrentUser();
+          const readSet = getReadNotifSet();
+          const deskIds = getNotifiedDesktopIds();
+          const freshNotifs = allNotifs.filter((n) => !readSet.has(n.id) && !deskIds.has(n.id));
+          if (freshNotifs.length > 0) {
+            freshNotifs.forEach((n) => deskIds.add(n.id));
+            saveNotifiedDesktopIds(deskIds);
+            const topN = freshNotifs[0];
+            fireDesktopPopup(
+              `🔔 Dashboard MDA — ${freshNotifs.length > 1 ? freshNotifs.length + " cập nhật mới" : topN.category}`,
+              `${topN.title}: ${topN.statusText}${topN.body ? " — " + topN.body.slice(0, 90) : ""}`,
+              () => openNotifDrawer(),
+              "mda-upd-" + topN.id
+            );
+          }
+
+          const hasAnyChange = isNewHealth || freshNotifs.length > 0 ||
+            (res.actionLogs || []).length !== prevLogLen ||
+            (res.comments || []).length !== prevCmtLen ||
+            (res.qtkReports || []).length !== prevQtkLen;
+
+          if (!hasAnyChange) {
+            STATE = prevStateBackup;
+            return;
+          }
+
+          // Không làm mất chữ nếu nhân sự đang gõ trong ô ghi chú / modal
+          if (isUserActivelyEditing()) {
+            STATE = prevStateBackup;
+            PENDING_FRESH_STATE = res;
+            const pBanner = document.getElementById("pendingFreshBanner");
+            const pTxt = document.getElementById("pendingFreshText");
+            if (pTxt) pTxt.textContent = isNewHealth
+              ? `🔄 Đã có đợt Health Check mới (${newHcAt}) — Bấm để làm mới bảng sau khi nhập xong.`
+              : `🔄 Có cập nhật phản hồi/duyệt mới lúc ${res.generatedAt} — Bấm để làm mới sau khi nhập xong.`;
+            if (pBanner) pBanner.classList.remove("hidden");
+            return;
+          }
+
+          const reason = isNewHealth
+            ? `🔄 Đã tự cập nhật Health Check mới (${newHcAt})!`
+            : `🔄 Đã tự đồng bộ cập nhật mới (${res.generatedAt}).`;
+          applyFreshState(res, reason);
+        })
+        .withFailureHandler(() => {})
+        .getDashboardData(ACTIVE_EMAIL);
+    }
+
+    function initDesktopPopupAndAutoPoll(res) {
+      seedDesktopNotifState(res);
+      updateDesktopNotifBtn();
+      if (!AUTO_POLL_TIMER) {
+        AUTO_POLL_TIMER = setInterval(pollDashboardUpdates, AUTO_POLL_MS);
+      }
+    }
+
+    document.getElementById("btnDesktopNotif").addEventListener("click", handleDesktopNotifClick);
+    document.getElementById("btnPromptEnablePopup").addEventListener("click", handleDesktopNotifClick);
+    document.getElementById("btnPromptHidePopup").addEventListener("click", () => {
+      localStorage.setItem("mda_hide_popup_prompt", "1");
+      const p = document.getElementById("desktopPopupPrompt");
+      if (p) p.classList.add("hidden");
+    });
+    document.getElementById("btnApplyPendingFresh").addEventListener("click", () => {
+      if (PENDING_FRESH_STATE) applyFreshState(PENDING_FRESH_STATE, "✓ Đã cập nhật dữ liệu mới nhất!");
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && ACTIVE_EMAIL && STATE && (Date.now() - LAST_POLL_TS >= AUTO_POLL_MS)) {
+        pollDashboardUpdates();
+      }
+    });
 
     if (ACTIVE_EMAIL) {
       document.getElementById("emailInput").value = ACTIVE_EMAIL;
