@@ -1091,13 +1091,16 @@
     function formatBulletLine(line) {
       const m = String(line || "").match(/^(.*?)\s*\|\s*(https?:\/\/\S+)$/);
       if (m) {
+        const isStudioClaim = /studio\.youtube\.com\/video\//i.test(m[2]);
         const vm = m[2].match(/youtu\.be\/([A-Za-z0-9_-]{11})|[?&]v=([A-Za-z0-9_-]{11})/);
         const vid = vm ? (vm[1] || vm[2]) : "";
         const isRankAlert = /^⚡/.test(String(m[1] || "").trim());
         const jumpBtn = (vid && isRankAlert)
           ? ` <button type="button" onclick="jumpToVideoCard('${esc(vid)}')" class="ml-1 px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-semibold">↓ Gợi ý cứu CTR</button>`
           : "";
-        return `${esc(m[1])} <a href="${esc(m[2])}" target="_blank" class="text-blue-700 font-semibold hover:underline ml-1">Xem ↗</a>${jumpBtn}`;
+        const linkCls = isStudioClaim ? "text-red-700 font-bold hover:underline ml-1" : "text-blue-700 font-semibold hover:underline ml-1";
+        const linkLbl = isStudioClaim ? "Xử lý Studio ↗" : "Xem ↗";
+        return `${esc(m[1])} <a href="${esc(m[2])}" target="_blank" class="${linkCls}">${linkLbl}</a>${jumpBtn}`;
       }
       return esc(line);
     }
@@ -1366,7 +1369,52 @@
       const sps = (h.spotify_channels || []).filter((c) => matchAdmin(c.admin));
       const logMap = getLogMap();
       const hideCtv = Boolean((document.getElementById("chkHideCtvHc") || {}).checked);
-      const items = (h.action_items || []).filter((it) => matchAdmin(it.admin) && (!hideCtv || it.admin !== "CTV"));
+      const baseItems = (h.action_items || []).map((it) => ({
+        ...it,
+        findings_list: toLines(it.findings_list, it.finding),
+        causes_list: toLines(it.causes_list, it.root_cause),
+        solutions_list: toLines(it.solutions_list, it.solution),
+      }));
+
+      // Hợp nhất real-time các Claim ACTIVE từ tab 16_Studio_Claims (Extension v3.0 quét thẳng cột Notices YouTube Studio!)
+      const activeStudioClaims = (STATE.studioClaims || []).filter((c) => String(c.status || "ACTIVE").toUpperCase() === "ACTIVE");
+      const claimsByCh = {};
+      activeStudioClaims.forEach((c) => {
+        const key = c.channel_name || c.channel_id;
+        if (!key) return;
+        if (!claimsByCh[key]) claimsByCh[key] = { channel_name: c.channel_name || c.channel_id, admin: c.admin || "", scanned_at: c.scanned_at || "", claims: [] };
+        claimsByCh[key].claims.push(c);
+      });
+      Object.values(claimsByCh).forEach((grp) => {
+        const existing = baseItems.find((it) => it.channel_name === grp.channel_name && it.issue_type !== "Tắt kiếm tiền (YPP OFF)");
+        const newLines = grp.claims.map((cl) =>
+          `🔴 STUDIO CLAIM (${cl.notice || "Ineligible to earn"}): "${cl.title}"${cl.published_at ? ` (${cl.published_at})` : ""} | ${cl.studio_url || ("https://studio.youtube.com/video/" + cl.video_id + "/copyright")}`
+        );
+        if (existing) {
+          const joined = existing.findings_list.join(" ");
+          grp.claims.forEach((cl, i) => {
+            if (!joined.includes(cl.video_id)) existing.findings_list.unshift(newLines[i]);
+          });
+          existing.severity = "red";
+          if (!existing.issue_type.includes("Claim")) existing.issue_type = "Claim nhạc / Cần xử lý ngay";
+        } else {
+          baseItems.unshift({
+            action_id: `STUDIO_CLAIM__${grp.channel_name.replace(/[^A-Za-z0-9]/g, "_").slice(0, 24)}`,
+            severity: "red",
+            date: (grp.scanned_at || "").split(" ")[0] || "",
+            channel_name: grp.channel_name,
+            platform: "YouTube",
+            admin: grp.admin || "HuyenVT",
+            issue_type: `Claim nhạc Studio (${grp.claims.length} tập)`,
+            situation: `Extension quét cột Notices YouTube Studio lúc ${grp.scanned_at || "vừa xong"}`,
+            findings_list: newLines,
+            causes_list: [`Phát hiện ${grp.claims.length} video bị gắn cờ Bản quyền / Ineligible to earn trực tiếp trên YouTube Studio (kiểm tra Clearlist nhạc Artlist nếu nhiều tập liên tiếp dính Claim).`],
+            solutions_list: [`Bấm 'Xử lý Studio ↗' trên từng tập để kháng bản quyền (đính kèm license Artlist) hoặc cắt/thay đoạn nhạc bị Claim để bật lại kiếm tiền.`],
+          });
+        }
+      });
+
+      const items = baseItems.filter((it) => matchAdmin(it.admin) && (!hideCtv || it.admin !== "CTV"));
 
       const ytMonOn = yts.filter((c) => c.monetization_enabled !== false && (c.monetization_status || "").indexOf("Đang bật") === 0).length;
       const ytMonOff = yts.filter((c) => c.monetization_enabled === false).length;
