@@ -199,7 +199,7 @@
       <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 text-[11px] font-bold rounded bg-blue-600">LIVE v3.6</span>
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded bg-blue-600">LIVE v3.7</span>
             <h1 class="text-base sm:text-lg font-bold">Dashboard Hệ thống Kênh YouTube & Spotify MDA</h1>
           </div>
           <p id="subMeta" class="text-xs text-blue-200 mt-0.5">Đang tải dữ liệu từ Master Google Sheets...</p>
@@ -368,8 +368,20 @@
         </div>
       </section>
 
-      <!-- TAB 2: COMPETITOR MARKET RADAR (10 CHANNELS: 4 EN + 6 LANGUAGES) -->
+      <!-- TAB 2: COMPETITOR MARKET RADAR (TREND HUNTER TUẦN + 10 ĐỐI THỦ) -->
       <section id="tab-competitors" class="hidden space-y-5">
+        <!-- Weekly Trend Hunter (Top 5 YouTube 7-day Animated & Teen Story Trends) -->
+        <div id="compTrendHunterCard" class="card p-4 border-t-4 border-t-amber-500">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="font-bold text-sm text-[#0F2544]">🔥 Trend Hunter Tuần — Top 5 Xu Hướng Animated &amp; Teen Story (Quét toàn YouTube 7N)</h2>
+              <p id="compTrendHunterSub" class="text-[11px] text-slate-500 mt-0.5">Cập nhật tự động mỗi sáng Thứ 2 • Mở rộng quét toàn YouTube ngoài 10 kênh đối thủ kèm video thực chứng.</p>
+            </div>
+            <span id="compTrendHunterBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full badge-amber"></span>
+          </div>
+          <div id="compTrendHunterList" class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs"></div>
+        </div>
+
         <div class="card p-4 border-t-4 border-t-purple-600">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -404,9 +416,6 @@
           <h3 class="font-bold text-sm text-red-700 mb-3">🔥 Nội dung Nổi bật nhất Tuần của Đối thủ (Outlier cần học mẫu mô-típ, Title & Thumbnail)</h3>
           <div id="compStandoutGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
         </div>
-
-        <!-- Per-Competitor Full Weekly Breakdown -->
-        <div id="compChannelsWrap" class="space-y-4"></div>
       </section>
 
       <!-- TAB 3: QTK FEEDBACK, MANAGER APPROVAL & AI MEMORY LOG -->
@@ -1646,6 +1655,39 @@
 
     function renderCompetitors() {
       const comp = (STATE.health && STATE.health.competitors) || null;
+      const thCard = document.getElementById("compTrendHunterCard");
+      const thList = document.getElementById("compTrendHunterList");
+      const thBadge = document.getElementById("compTrendHunterBadge");
+      const thSub = document.getElementById("compTrendHunterSub");
+      const th = comp && comp.trend_hunter;
+      if (thCard && thList) {
+        if (th && Array.isArray(th.trends) && th.trends.length) {
+          thCard.classList.remove("hidden");
+          if (thBadge) thBadge.textContent = "Khung 7N: " + (th.window_label || th.updated_at || "");
+          if (thSub && th.cadence) thSub.textContent = th.cadence + (th.updated_at ? " • Cập nhật: " + th.updated_at : "");
+          thList.innerHTML = th.trends.map((tr, idx) => {
+            const exHtml = (tr.examples || []).map((ex) =>
+              `<a href="${esc(ex.url || "#")}" target="_blank" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-amber-200 hover:border-amber-400 text-[11px] text-[#0F2544] font-medium">
+                <span class="font-bold text-amber-800">${esc(ex.channel || "")}</span>: <span class="truncate max-w-[180px]">${esc(ex.title || "")}</span> <b class="text-red-700">(${esc(ex.views || "")})</b> ↗
+              </a>`
+            ).join("");
+            const spanCls = (th.trends.length % 2 === 1 && idx === th.trends.length - 1) ? "lg:col-span-2" : "";
+            return `<div class="${spanCls} p-3 rounded-lg bg-amber-50/50 border border-amber-200 space-y-1.5">
+              <div class="flex items-start gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-amber-500 text-white font-bold text-[11px] shrink-0">#${tr.rank || (idx + 1)}</span>
+                <div class="font-bold text-[13px] text-[#0F2544] leading-snug">${esc(tr.title || "")}</div>
+              </div>
+              <div class="text-slate-700 leading-relaxed"><b>• Nó là gì:</b> ${esc(tr.what || "")}</div>
+              <div class="text-slate-700 leading-relaxed"><b>• Tại sao hot:</b> ${esc(tr.why_hot || "")}</div>
+              <div class="text-emerald-950 bg-emerald-50/80 border border-emerald-200 rounded px-2.5 py-1.5 leading-relaxed"><b>🎯 Áp dụng MDA:</b> ${esc(tr.mda_apply || "")}</div>
+              ${exHtml ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${exHtml}</div>` : ""}
+            </div>`;
+          }).join("");
+        } else {
+          thCard.classList.add("hidden");
+        }
+      }
+
       if (!comp || !(comp.channels || []).length) {
         document.getElementById("compTakeaways").innerHTML = `<p class="text-slate-400">Chưa có dữ liệu quét đối thủ. Hệ thống sẽ tự động cập nhật vào 09:00 mỗi sáng.</p>`;
         return;
@@ -1728,48 +1770,6 @@
           ${v.ai_note ? `<div class="text-[11px] text-slate-700 bg-white p-2 rounded border border-red-100">${esc(v.ai_note)}</div>` : ""}
         </div>`;
       }).join("");
-
-      document.getElementById("compChannelsWrap").innerHTML = filteredChannels.map((c) => `<div class="card p-4 overflow-x-auto">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${(c.group || "EN_CORE") === "LANG_COMP" ? "badge-blue" : "badge-purple"}">${esc(c.lang || "EN")} • ${(c.group || "EN_CORE") === "LANG_COMP" ? "Ngôn ngữ" : "Gốc EN"}</span>
-            <a href="${esc(c.channel_url)}" target="_blank" class="font-bold text-sm text-[#0F2544] hover:underline">${esc(c.channel_name)} (${esc(c.handle)}) ↗</a>
-            <span class="text-xs text-slate-500">${fmtInt(c.subscribers)} sub • ${c.weekly_count} bài (${esc(c.window_note || "7 ngày")}) • TB ${Number(c.avg_dur_min || 0).toFixed(1)}p • Median ${fmtInt(c.median_views_per_day)} views/N</span>
-          </div>
-          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full badge-slate">${esc(c.format_mix || "")}</span>
-        </div>
-        <p class="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-lg border border-slate-200 mb-3">${esc(c.trend_summary || "")}</p>
-        <table class="w-full text-xs text-left border-collapse">
-          <thead>
-            <tr class="bg-slate-800 text-white">
-              <th class="p-2 w-24">Thumbnail</th>
-              <th class="p-2">Tiêu đề video & Đánh giá</th>
-              <th class="p-2 whitespace-nowrap">Ngày đăng</th>
-              <th class="p-2 whitespace-nowrap">Độ dài</th>
-              <th class="p-2 text-right whitespace-nowrap">Views</th>
-              <th class="p-2 text-right whitespace-nowrap">Tốc độ / ngày</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-200">
-            ${(c.videos_7d || []).map((v) => {
-              const rTxt = Number(v.ratio_vs_median || 0).toFixed(1);
-              return `<tr class="${v.is_standout ? "bg-amber-50/50" : "hover:bg-slate-50"}">
-                <td class="p-2"><img src="${esc(v.thumb_url)}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title)}" data-thumb-sub="${esc(c.channel_name + ' (' + c.handle + ') • ' + fmtInt(v.views) + ' views • ' + Number(v.duration_min || 0).toFixed(1) + 'p')}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-24 h-14 object-cover rounded border border-slate-300" /></td>
-                <td class="p-2">
-                  <a href="${esc(v.url)}" target="_blank" class="font-bold text-[#0F2544] hover:underline">${esc(v.title)} ↗</a>
-                  ${v.is_standout ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold badge-red">🔥 Nổi bật (${rTxt}×)</span>` : ""}
-                  ${v.change_note ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold badge-amber">${esc(v.change_note)}</span>` : ""}
-                  ${v.ai_note ? `<div class="text-[11px] text-slate-600 mt-1">${esc(v.ai_note)}</div>` : ""}
-                </td>
-                <td class="p-2 font-mono whitespace-nowrap">${esc(v.pub_date)}</td>
-                <td class="p-2 whitespace-nowrap">${Number(v.duration_min || 0).toFixed(1)}p<div class="text-[10px] text-slate-400">${esc(v.format)}</div></td>
-                <td class="p-2 text-right font-mono font-bold">${fmtInt(v.views)}</td>
-                <td class="p-2 text-right font-mono">${fmtInt(v.views_per_day)}/N</td>
-              </tr>`;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>`).join("");
     }
 
     function renderActionLogTab() {
