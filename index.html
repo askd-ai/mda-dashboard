@@ -199,7 +199,7 @@
       <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 text-[11px] font-bold rounded bg-blue-600">LIVE v3.7</span>
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded bg-blue-600">LIVE v3.8</span>
             <h1 class="text-base sm:text-lg font-bold">Dashboard Hệ thống Kênh YouTube & Spotify MDA</h1>
           </div>
           <p id="subMeta" class="text-xs text-blue-200 mt-0.5">Đang tải dữ liệu từ Master Google Sheets...</p>
@@ -1667,8 +1667,8 @@
           if (thSub && th.cadence) thSub.textContent = th.cadence + (th.updated_at ? " • Cập nhật: " + th.updated_at : "");
           thList.innerHTML = th.trends.map((tr, idx) => {
             const exHtml = (tr.examples || []).map((ex) =>
-              `<a href="${esc(ex.url || "#")}" target="_blank" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-amber-200 hover:border-amber-400 text-[11px] text-[#0F2544] font-medium">
-                <span class="font-bold text-amber-800">${esc(ex.channel || "")}</span>: <span class="truncate max-w-[180px]">${esc(ex.title || "")}</span> <b class="text-red-700">(${esc(ex.views || "")})</b> ↗
+              `<a href="${esc(ex.url || "#")}" target="_blank" class="block px-2.5 py-1.5 rounded bg-white border border-amber-200 hover:border-amber-400 text-[11px] text-[#0F2544] font-medium leading-snug whitespace-normal break-words">
+                <span class="font-bold text-amber-800">${esc(ex.channel || "")}</span>: <span>${esc(ex.title || "")}</span> <b class="text-red-700 whitespace-nowrap">(${esc(ex.views || "")}) ↗</b>
               </a>`
             ).join("");
             const spanCls = (th.trends.length % 2 === 1 && idx === th.trends.length - 1) ? "lg:col-span-2" : "";
@@ -1680,7 +1680,7 @@
               <div class="text-slate-700 leading-relaxed"><b>• Nó là gì:</b> ${esc(tr.what || "")}</div>
               <div class="text-slate-700 leading-relaxed"><b>• Tại sao hot:</b> ${esc(tr.why_hot || "")}</div>
               <div class="text-emerald-950 bg-emerald-50/80 border border-emerald-200 rounded px-2.5 py-1.5 leading-relaxed"><b>🎯 Áp dụng MDA:</b> ${esc(tr.mda_apply || "")}</div>
-              ${exHtml ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${exHtml}</div>` : ""}
+              ${exHtml ? `<div class="space-y-1.5 pt-1">${exHtml}</div>` : ""}
             </div>`;
           }).join("");
         } else {
@@ -1735,7 +1735,7 @@
                     <a href="${esc(row.comp_url)}" target="_blank" class="font-bold text-purple-900 hover:underline">${esc(row.comp_handle)} ↗</a>
                     <div class="text-[11px] text-slate-600 mt-0.5">${fmtInt(row.comp_subs)} sub • <b>${row.comp_uploads_7d} bài/tuần</b> (~${Number(row.comp_avg_dur_min || 0).toFixed(1)}p)</div>
                     <div class="text-[11px] text-slate-800 mt-0.5">TB bài mới: <b class="text-purple-800">${fmtInt(row.comp_avg_views_7d)} views</b> (${fmtInt(row.comp_avg_vpd_7d)}/N)</div>
-                    ${row.comp_top_title ? `<div class="text-[10px] text-slate-500 mt-1 line-clamp-2">🔥 Top: <a href="${esc(row.comp_top_url)}" target="_blank" class="text-blue-700 hover:underline">${esc(row.comp_top_title)}</a> (${fmtInt(row.comp_top_views)}v)</div>` : ""}
+                    ${row.comp_top_title ? `<div class="text-[10px] text-slate-500 mt-1 leading-snug">🔥 Top: <a href="${esc(row.comp_top_url)}" target="_blank" class="text-blue-700 hover:underline">${esc(row.comp_top_title)}</a> (${fmtInt(row.comp_top_views)}v)</div>` : ""}
                   </td>
                   <td class="p-2.5 min-w-[200px]">${mdaHtml || `<span class="text-slate-400">-</span>`}</td>
                   <td class="p-2.5 min-w-[240px] text-[11px] text-slate-800 leading-relaxed">${esc(row.verdict)}</td>
@@ -1758,7 +1758,7 @@
           <div class="flex gap-2.5">
             <img src="${esc(v.thumb_url)}" title="Click đúp để phóng to ảnh nét HD" data-thumb-title="${esc(v.title)}" data-thumb-sub="${esc(v.competitor_name + ' (' + v.competitor_handle + ') • ' + fmtInt(v.views) + ' views (' + ratioTxt + '× TB)')}" data-thumb-url="${esc(v.url || '')}" class="thumb-zoomable w-28 h-16 object-cover rounded border border-slate-300 shrink-0" />
             <div class="min-w-0">
-              <a href="${esc(v.url)}" target="_blank" class="font-bold text-[#0F2544] hover:underline line-clamp-2">${esc(v.title)} ↗</a>
+              <a href="${esc(v.url)}" target="_blank" class="font-bold text-[#0F2544] hover:underline leading-snug block">${esc(v.title)} ↗</a>
               <div class="text-[11px] text-purple-800 font-semibold mt-0.5 flex flex-wrap items-center gap-1">
                 <span>${esc(v.competitor_name)} (${esc(v.competitor_handle)})</span>
                 ${v.lang ? `<span class="px-1.5 py-0 rounded text-[9px] font-bold badge-blue">${esc(v.lang)}</span>` : ""}
